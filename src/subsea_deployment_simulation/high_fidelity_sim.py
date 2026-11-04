@@ -679,10 +679,10 @@ class WireRopeSystem3D:
         return j == idx
 
     def _segment_effective_modulus(self, j, l0_eff):
-        """Regularize short payout elements to the full target-element stiffness."""
+        """Return the material modulus, retaining target stiffness only after freezing."""
+        if self._is_growing_segment(j):
+            return self.config.get('E', 1e11)
         reference_length = self._segment_stiffness_reference_lengths.get(int(j))
-        if reference_length is None and self._is_growing_segment(j):
-            reference_length = getattr(self, 'growth_target_length', l0_eff)
         if reference_length is None:
             return self.config.get('E', 1e11)
         reference_length = max(float(reference_length), 1e-6)
@@ -698,7 +698,7 @@ class WireRopeSystem3D:
             strain = (l_norm[j] - l0_eff) / denom
 
             reference_length = self._segment_stiffness_reference_lengths.get(int(j))
-            if reference_length is not None:
+            if reference_length is not None and not self._is_growing_segment(j):
                 extension = l_norm[j] - l0_eff
                 anchor_extension = self._segment_stiffness_anchor_extensions.get(int(j), 0.0)
                 anchor_force = self._segment_stiffness_anchor_forces.get(int(j), 0.0)
@@ -1664,12 +1664,22 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
             idx = int(idx)
 
         current_l0 = float(self.effective_rest_length(idx, t_abs))
+        l, l_unit, l_norm = self._compute_segment_vectors(
+            self.init_state[:3 * self.config['N']].reshape(self.config['N'], 3)
+        )
+        current_force = float(np.linalg.norm(
+            self._compute_tension(l, l_unit, l_norm, t_abs)[idx]
+        ))
         self.l0[idx] = current_l0
         target_length = float(getattr(self, 'growth_target_length', current_l0))
         if current_l0 < target_length - 1e-6:
             self._segment_stiffness_reference_lengths[idx] = target_length
+            self._segment_stiffness_anchor_extensions[idx] = float(l_norm[idx] - current_l0)
+            self._segment_stiffness_anchor_forces[idx] = current_force
         else:
             self._segment_stiffness_reference_lengths.pop(idx, None)
+            self._segment_stiffness_anchor_extensions.pop(idx, None)
+            self._segment_stiffness_anchor_forces.pop(idx, None)
         self.config['L'] = float(np.sum(self.l0))
         self._log(
             f"目标高度中断第 {idx + 1} 段增长："
