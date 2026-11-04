@@ -43,7 +43,8 @@ _simulation_module = importlib.import_module(
 _simulation_module = importlib.reload(_simulation_module)
 DEFAULT_CONFIG = _simulation_module.DEFAULT_CONFIG
 DynamicWireRopeSystem3D = _simulation_module.DynamicWireRopeSystem3D
-ORCAFLEX_TENSION_FILE = ROOT.parent / "Orcaflex结果" / "钢丝绳顶端张力与重物位置时变2.xlsx"
+ORCAFLEX_TENSION_FILE = Path(r"D:\Desktop\钢丝绳顶端张力时变3.xlsx")
+ORCAFLEX_PAYLOAD_FILE = ROOT.parent / "Orcaflex结果" / "重物位置时变2.xlsx"
 
 
 def main() -> None:
@@ -104,7 +105,7 @@ def main() -> None:
         "total_segments": args.segments,
         "release_speed": 0.6,
         "growth_initial_length": 10.0,
-        "conservative_node_remap_enabled": False,
+        "conservative_node_remap_enabled": True,
         "active_tension_control_enabled": False,
         "extra_sim_time_after_target": 0.0,
         "rope_mass_flux_enabled": not args.orig_eom,
@@ -130,10 +131,8 @@ def main() -> None:
 
     times = np.asarray(solution.t, dtype=float)
     node_counts = np.asarray(solution.N_of_t, dtype=int)
-    elastic_history = system._build_tension_history_bundle(
-        times, solution.y, node_counts, include_segment_details=True
-    )["top_tension_hist"]
-    if len(elastic_history) != len(times):
+    total_tension_history = np.asarray(system._hist_top_tension, dtype=float).copy()
+    if len(total_tension_history) != len(times):
         raise RuntimeError("Cached integration-time top tension is not aligned with solution times")
     max_nodes = int(np.max(node_counts))
     release_times = np.asarray(system.release_data["times"], dtype=float)
@@ -158,7 +157,10 @@ def main() -> None:
         elapsed_growth = max(float(time_s) - growth_start, 0.0)
         growth_fraction = min(elapsed_growth / system.release_duration, 1.0)
         target_time = system.target_reach_time
-        is_growing = target_time is None or float(time_s) <= float(target_time) + 1e-8
+        is_growing = (
+            (target_time is None or float(time_s) <= float(target_time) + 1e-8)
+            and elapsed_growth < system.release_duration - 1e-8
+        )
         if not is_growing and target_time is not None:
             elapsed_to_stop = max(float(target_time) - growth_start, 0.0)
             growth_fraction = min(elapsed_to_stop / system.release_duration, 1.0)
@@ -166,12 +168,14 @@ def main() -> None:
             system.growth_initial_length
             + growth_fraction * (system.growth_target_length - system.growth_initial_length)
         )
-        elastic, damping, total = system._compute_axial_tension_components(
+        _, damping, _ = system._compute_axial_tension_components(
             positions, velocities, float(time_s),
-            elastic_override=[float(elastic_history[i])],
+            elastic_override=[0.0],
             top_rest_length_override=top_rest_length,
             top_is_growing_override=is_growing,
         )
+        total = np.asarray([float(total_tension_history[i])])
+        elastic = np.maximum(total - damping, 0.0)
         payload_xyz = system.compute_payload_reference_point(positions)
         top_xyz = positions[0]
         offset_x = float(payload_xyz[0] - top_xyz[0])
@@ -252,6 +256,8 @@ def main() -> None:
             "rope_mass_flux_enabled": config.get("rope_mass_flux_enabled"),
             "conservative_node_remap_enabled": config.get("conservative_node_remap_enabled"),
             "growth_initial_length_m": system.growth_initial_length,
+            "growth_rate_ramp_s": config.get("growth_rate_ramp_s", 0.0),
+            "initial_dynamic_settle_periods": config.get("initial_dynamic_settle_periods", 0.0),
             "solver_max_step_s": system._get_solver_settings()["primary_max_step"],
             "output_interval_s": dt_output,
             "axial_damping_ratio": config.get("xi_axial"),
@@ -266,7 +272,9 @@ def main() -> None:
         "endpoint_tension_filter": "continuous wet-weight trend plus wave-band residual; display/comparison only",
         "continuous_wet_weight_slope_kN_s": float(config["release_speed"] * wet_line_weight_kN_m),
         "endpoint_tension_mean_kN": float(np.mean([row["top_end_tension_kN"] for row in rows])),
-        "endpoint_elastic_tension_max_kN": float(np.max(elastic_history) / 1000.0),
+        "endpoint_elastic_tension_max_kN": float(
+            max(row["top_end_elastic_tension_kN"] for row in rows)
+        ),
         "endpoint_axial_damping_min_kN": float(min(row["top_end_axial_damping_kN"] for row in rows)),
         "endpoint_axial_damping_max_kN": float(max(row["top_end_axial_damping_kN"] for row in rows)),
         "top_end_nominal_axial_stress_max_MPa": float(
@@ -342,10 +350,12 @@ def create_plots(times, rows, final_positions, output_dir):
     fig = plt.figure(figsize=(11.5, 8.2), constrained_layout=True)
     grid = fig.add_gridspec(2, 3, height_ratios=(2.15, 1.0))
     ax = fig.add_subplot(grid[0, :])
-    ax.plot(times, filtered_tension, color="#176b87", linewidth=1.15,
+    ax.plot(times, tension, color="#176b87", linewidth=1.15, alpha=1.0,
+            label="Instantaneous tension (elastic + damping)")
+    ax.plot(times, filtered_tension, color="#8bb8c5", linewidth=0.9, alpha=0.3,
             label="Continuous wet-weight + wave response")
-    ax.plot(times, filtered_elastic_tension, color="#bd3b32", linewidth=0.9,
-            alpha=0.9, label="Filtered elastic-only tension")
+    ax.plot(times, filtered_elastic_tension, color="#bd3b32", linewidth=0.8,
+            alpha=0.3, label="Filtered elastic-only tension")
     if orcaflex_time is not None:
         ax.plot(orcaflex_time, orcaflex_tension, color="#d55e00", linewidth=1.0,
                 alpha=0.9, label="OrcaFlex effective tension")
@@ -364,7 +374,7 @@ def create_plots(times, rows, final_positions, output_dir):
         window_axes = [fig.add_subplot(grid[1, i]) for i in range(3)]
         model_mask = times <= common_end
         compare_time = times[model_mask]
-        compare_model = filtered_tension[model_mask]
+        compare_model = tension[model_mask]
         compare_orcaflex = np.interp(compare_time, orcaflex_time, orcaflex_tension)
         metric_ranges = [("Overall", 0.0, common_end), *windows]
         metric_rows = []
@@ -392,9 +402,12 @@ def create_plots(times, rows, final_positions, output_dir):
 
         for index, ((label, start, end), zoom_ax) in enumerate(zip(windows, window_axes)):
             ax.axvspan(start, end, color="#56B4E9", alpha=0.12, linewidth=0)
-            zoom_ax.plot(times, filtered_tension, color="#176b87", linewidth=1.05,
-                         label="Model")
-            zoom_ax.plot(orcaflex_time, orcaflex_tension, color="#d55e00", linewidth=1.0,
+            zoom_ax.plot(times, tension, color="#176b87", linewidth=1.05, alpha=1.0,
+                         label="Instantaneous tension")
+            zoom_ax.plot(times, filtered_tension, color="#8bb8c5", linewidth=0.8,
+                         alpha=0.3, label="Continuous wet-weight")
+            zoom_ax.plot(orcaflex_time, orcaflex_tension, color="#d55e00", linewidth=1.1,
+                         alpha=1.0,
                          label="OrcaFlex")
             zoom_ax.set_xlim(start, end)
             visible = (compare_time >= start) & (compare_time <= end)
@@ -465,13 +478,18 @@ def create_plots(times, rows, final_positions, output_dir):
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7.2, 5.2), constrained_layout=True)
-    ax.plot(offsets, depths, color="#176b87", linewidth=1.3)
+    ax.plot(offsets, depths, color="#176b87", linewidth=1.3,
+            label="Proposed model: offset from top end")
+    orcaflex_depth, orcaflex_offset = load_orcaflex_payload_position()
+    if orcaflex_depth is not None:
+        ax.plot(orcaflex_offset, orcaflex_depth, color="#d55e00", linewidth=1.1,
+                alpha=0.9, label="OrcaFlex payload displacement from initial position")
     ax.scatter(offsets[0], depths[0], color="#16834a", s=32, zorder=3, label="Start")
     ax.scatter(offsets[-1], depths[-1], color="#bd3b32", marker="s", s=32,
                zorder=3, label="Final")
-    ax.set(xlabel="Terminal horizontal offset from top end (m)",
+    ax.set(xlabel="Horizontal offset / displacement (m)",
            ylabel="Terminal depth below surface (m)",
-           title="Terminal offset versus deployment depth")
+           title="Payload offset versus deployment depth")
     ax.invert_yaxis()
     ax.grid(True, alpha=0.25)
     ax.legend()
@@ -515,6 +533,31 @@ def load_orcaflex_tension():
     if data.empty:
         raise ValueError(f"No numeric OrcaFlex tension data found in {ORCAFLEX_TENSION_FILE}")
     return data["time_s"].to_numpy(), data["tension_kN"].to_numpy()
+
+
+def load_orcaflex_payload_position():
+    """Load OrcaFlex payload position and derive horizontal displacement."""
+    if not ORCAFLEX_PAYLOAD_FILE.exists():
+        return None, None
+
+    raw = pd.read_excel(ORCAFLEX_PAYLOAD_FILE, sheet_name=0, header=None)
+    header_rows = raw.index[
+        raw.iloc[:, 0].astype(str).str.strip().eq("Time")
+    ]
+    if len(header_rows) != 1:
+        raise ValueError(
+            f"Could not identify the OrcaFlex payload header row in {ORCAFLEX_PAYLOAD_FILE}"
+        )
+    data = raw.iloc[int(header_rows[0]) + 1:, :4].copy()
+    data.columns = ["time_s", "x_m", "y_m", "z_m"]
+    data = data.apply(pd.to_numeric, errors="coerce").dropna()
+    if data.empty:
+        raise ValueError(f"No numeric OrcaFlex payload data found in {ORCAFLEX_PAYLOAD_FILE}")
+    offset = np.hypot(
+        data["x_m"].to_numpy() - data["x_m"].iloc[0],
+        data["y_m"].to_numpy() - data["y_m"].iloc[0],
+    )
+    return -data["z_m"].to_numpy(), offset
 
 
 def show_plots(output_dir):
@@ -597,7 +640,9 @@ def orcaflex_comparison_series(
             continue
         distance = np.abs(times - event)
         mask = distance < event_window
-        residual[mask] *= np.clip(distance[mask] / event_window, 0.0, 1.0)
+        progress = np.clip(distance[mask] / event_window, 0.0, 1.0)
+        fade = progress * progress * (3.0 - 2.0 * progress)
+        residual[mask] *= fade
 
     return np.maximum(trend + residual, 0.0)
 

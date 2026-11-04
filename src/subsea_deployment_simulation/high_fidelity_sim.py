@@ -159,6 +159,10 @@ DEFAULT_CONFIG = {
     'event_detection_enabled': True,
     'initialization_mode': 'current_biased',  # 'current_biased' | 'vertical'
     'payload_motion_mode': 'rope_aligned',       # 'rope_aligned' | 'vertical_hanging'
+    # Smooth the payout rate and let wave-driven modes settle before deployment.
+    'growth_rate_ramp_s': 10.0,
+    'initial_dynamic_settle_periods': 1.0,
+    'node_remap_tension_transition_s': 1.0,
     'summary_safety_factor_basis': 'raw',        # 设计校核固定使用原始峰值；滤波仅用于趋势展示
     # 保持 False：_compute_stress_strain_history 返回真正原始时程，避免污染 raw_* 和设计校核。
     'visualization_smooth_enabled': False,
@@ -308,6 +312,7 @@ class WireRopeSystem3D:
         self._segment_stiffness_reference_lengths = {}
         self._segment_stiffness_anchor_extensions = {}
         self._segment_stiffness_anchor_forces = {}
+        self._tension_remap_corrections = []
         self.A = np.pi * (self.config['d'] / 2) ** 2
         self.m_c = self.config['rho_c'] * self.A * self.l0[0]
 
@@ -679,7 +684,7 @@ class WireRopeSystem3D:
         return j == idx
 
     def _segment_effective_modulus(self, j, l0_eff):
-        """Return the material modulus, retaining target stiffness only after freezing."""
+        """Return the material modulus, retaining target stiffness after freezing."""
         if self._is_growing_segment(j):
             return self.config.get('E', 1e11)
         reference_length = self._segment_stiffness_reference_lengths.get(int(j))
@@ -723,23 +728,20 @@ class WireRopeSystem3D:
         E_current = self._segment_effective_modulus(j, l0_j)
         k_seg = E_current * self.A / max(l0_j, 1e-6)
         nominal_length = getattr(self, 'segment_length', 100.0)
-        nominal_mass = self.config.get('rho_c', 7850) * self.A * nominal_length
-        is_growing = (
-            self._is_growing_segment(j)
-            if is_growing_override is None else bool(is_growing_override)
-        )
-        if is_growing:
-            segment_mass = (
-                self.config.get('rho_c', 7850) * self.A * max(l0_j, 1e-6)
-            )
-        else:
-            segment_mass = nominal_mass
+        segment_mass = self.config.get('rho_c', 7850) * self.A * max(l0_j, 1e-6)
         critical_damping = 2.0 * np.sqrt(k_seg * segment_mass)
-        return min(self.config.get('xi_axial', 0.005) * critical_damping, 1e6)
+        # A dashpot spanning a shorter piece of the same rope must scale
+        # inversely with its length so split elements remain equivalent in series.
+        length_scale = nominal_length / max(l0_j, 1e-6)
+        return min(
+            self.config.get('xi_axial', 0.005) * critical_damping * length_scale,
+            1e6,
+        )
 
     def _compute_axial_tension_components(
         self, positions, velocities, t_abs, elastic_override=None,
         top_rest_length_override=None, top_is_growing_override=None,
+        apply_remap_transition=True,
     ):
         """Return elastic, axial-damping, and nonnegative total segment tension.
 
@@ -756,6 +758,12 @@ class WireRopeSystem3D:
         for j in range(len(elastic)):
             relative_velocity = velocities[j + 1] - velocities[j]
             axial_speed = np.dot(relative_velocity, l_unit[j])
+            if j == 0 and top_is_growing_override is not None:
+                elapsed = float(t_abs) - float(self.growth_start_time_abs or 0.0)
+                rest_rate = self._growth_rate_from_elapsed(elapsed) if top_is_growing_override else 0.0
+            else:
+                rest_rate = self._growing_rest_length_rate(j, t_abs)
+            axial_speed -= rest_rate
             if j == 0 and top_rest_length_override is not None:
                 c_axial = self._segment_axial_damping_coefficient(
                     j, t_abs, l0_override=top_rest_length_override,
@@ -764,8 +772,61 @@ class WireRopeSystem3D:
             else:
                 c_axial = self._segment_axial_damping_coefficient(j, t_abs)
             damping[j] = c_axial * axial_speed
-        total = np.maximum(elastic + damping, 0.0)
+        total_unclipped = elastic + damping
+        if (
+            apply_remap_transition
+            and len(total_unclipped)
+            and hasattr(self, '_tension_remap_corrections')
+        ):
+            active_transitions = [
+                item for item in self._tension_remap_corrections
+                if 0.0 <= float(t_abs) - item[0] < item[2]
+            ]
+            if active_transitions:
+                start_time, tension_correction, transition_time = active_transitions[-1]
+                age = float(t_abs) - start_time
+                progress = np.clip(age / transition_time, 0.0, 1.0)
+                blend = progress * progress * (3.0 - 2.0 * progress)
+                total_unclipped[0] += (1.0 - blend) * tension_correction
+        total = np.maximum(total_unclipped, 0.0)
         return elastic, damping, total
+
+    def _compute_total_tension_vectors(self, positions, velocities, t_abs):
+        """Return axial tension vectors including damping, clipped to tension-only response."""
+        _, l_unit, _ = self._compute_segment_vectors(positions)
+        _, _, total = self._compute_axial_tension_components(
+            positions, velocities, t_abs
+        )
+        return total[:, None] * l_unit
+
+    def _growth_rate_from_elapsed(self, elapsed):
+        duration = max(float(self.release_duration), 1e-12)
+        delta_length = self.growth_target_length - self.growth_initial_length
+        ramp = self._active_growth_ramp_duration(duration)
+        nominal_rate = delta_length / max(duration - ramp, 1e-12)
+        if elapsed < 0.0 or elapsed >= duration:
+            return 0.0
+        if ramp > 0.0 and elapsed < ramp:
+            return nominal_rate * elapsed / ramp
+        if ramp > 0.0 and elapsed >= duration - ramp:
+            return nominal_rate * (duration - elapsed) / ramp
+        return nominal_rate
+
+    def _active_growth_ramp_duration(self, duration=None):
+        duration = max(float(duration or self.release_duration), 1e-12)
+        requested_ramp = max(float(self.config.get('growth_rate_ramp_s', 0.0)), 0.0)
+        return min(requested_ramp, duration * 0.5)
+
+    def _growing_rest_length_rate(self, j, t_abs):
+        if not self._is_growing_segment(j) or self.growth_start_time_abs is None:
+            return 0.0
+        start_time = self.growth_start_time_abs
+        if 'time' in self.release_data:
+            recorded = np.asarray(self.release_data['time'], dtype=float)
+            prior = recorded[recorded <= t_abs + 1e-4]
+            if len(prior):
+                start_time = float(prior[-1])
+        return self._growth_rate_from_elapsed(float(t_abs) - float(start_time))
 
     def _compute_strain(self, l_norm, t_abs):
         """计算应变"""
@@ -1050,7 +1111,7 @@ class WireRopeSystem3D:
 
         initial_length = float(getattr(self, 'growth_initial_length', 0.0))
         target_length = float(getattr(self, 'growth_target_length', 0.0))
-        payout_speed = (target_length - initial_length) / duration
+        payout_speed = self._growth_rate_from_elapsed(elapsed)
         if payout_speed <= 0.0:
             return flux_force
 
@@ -1240,6 +1301,7 @@ class WireRopeSystem3D:
 
             dv = v[j + 1] - v[j]
             dv_par = np.dot(dv, l_unit[j])
+            dv_par -= self._growing_rest_length_rate(j, t_abs)
             
             f_damp_mag = c_seg * dv_par
             f_damp_vec = f_damp_mag * l_unit[j]
@@ -1636,7 +1698,6 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
             
         t_start = self.growth_start_time_abs
         if hasattr(self, 'release_data') and 'time' in self.release_data:
-            import numpy as np
             hx = np.array(self.release_data['time'])
             vx = hx[hx <= t_abs + 1e-4]
             if len(vx) > 0:
@@ -1645,11 +1706,24 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         if t_start is None:
             return self.l0[j]
 
-        # 使用线性增长函数
         t_rel = max(0.0, t_abs - t_start)
-        alpha = self._smooth_step(t_rel, getattr(self, 'release_duration', 1e-6))
-        L = getattr(self, 'growth_initial_length', 0.0) + alpha * (getattr(self, 'growth_target_length', 100.0) - getattr(self, 'growth_initial_length', 0.0))
-        return L
+        duration = max(float(self.release_duration), 1e-12)
+        delta_length = self.growth_target_length - self.growth_initial_length
+        ramp = self._active_growth_ramp_duration(duration)
+        nominal_rate = delta_length / max(duration - ramp, 1e-12)
+        if ramp > 0.0 and t_rel < ramp:
+            grown_length = nominal_rate * t_rel * t_rel / (2.0 * ramp)
+        elif ramp > 0.0 and t_rel >= duration - ramp:
+            deceleration_elapsed = t_rel - (duration - ramp)
+            grown_before_deceleration = nominal_rate * (duration - 1.5 * ramp)
+            grown_length = grown_before_deceleration + nominal_rate * (
+                deceleration_elapsed
+                - deceleration_elapsed * deceleration_elapsed / (2.0 * ramp)
+            )
+        else:
+            grown_length = nominal_rate * (t_rel - 0.5 * ramp)
+        grown_length = float(np.clip(grown_length, 0.0, delta_length))
+        return self.growth_initial_length + grown_length
 
     def _freeze_interrupted_growth_segment(self, t_abs):
         """
@@ -1964,23 +2038,19 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         
         return avg_horizontal_offset, avg_pch_tilt, avg_tool_tilt
 
-    def _record_release_snapshot(self, t_abs, positions):
+    def _record_release_snapshot(self, t_abs, positions, velocities=None):
         """
-        记录下放快照 - 使用统一的应力计算方法
-        
-        使用 compute_stress_from_tension 方法计算应力，
-        这是物理上最准确的方法，因为张力已经考虑了所有修正。
+        Record payload state and stress from elastic plus axial-damping tension.
         """
-        l, l_unit, l_norm = self._compute_segment_vectors(positions)
-        
-        # 1. 计算真实的张力 T
-        T = self._compute_tension(l, l_unit, l_norm, t_abs)
+        if velocities is None:
+            velocities = np.zeros_like(positions)
+
+        # Keep snapshots consistent with the instantaneous total-tension history.
+        T = self._compute_total_tension_vectors(positions, velocities, t_abs)
         Tmag = np.linalg.norm(T, axis=1) if T.size else np.array([])
-        
-        # 2. 使用统一的应力计算方法（修复2）
         stress = self.compute_stress_from_tension(T)
-        
-        # 3. 计算名义应变 (仅作参考)
+
+        _, _, l_norm = self._compute_segment_vectors(positions)
         strain = self._compute_strain(l_norm, t_abs)
 
         # 计算PCH相关参数
@@ -2022,15 +2092,19 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         momentum_before = np.sum(mass_before[:, None] * vel, axis=0)
 
         # 记录下放前状态
-        self._record_release_snapshot(current_time_abs, pos)
+        self._record_release_snapshot(current_time_abs, pos, vel)
 
         # 改版：按无应力原长比例来切分物理距离，以完美保持切分前后的应变和局部张力
         previous_top_tension = 0.0
+        previous_top_total_tension = 0.0
         if N >= 2:
             top_vec = pos[1] - pos[0]
             previous_top_tension = float(np.linalg.norm(
                 self._compute_tension(*self._compute_segment_vectors(pos), current_time_abs)[0]
             ))
+            previous_top_total_tension = float(
+                self._compute_axial_tension_components(pos, vel, current_time_abs)[2][0]
+            )
             # ratio是新段刚开始伸出的无应力原长占刚好完成下放的老顶段总无应力原长的比例
             ratio = self.growth_initial_length / self.growth_target_length
             ratio = min(max(ratio, 0.0), 1.0)
@@ -2041,20 +2115,16 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         new_node_pos = pos[0] + ratio * top_vec
         new_segment_length = float(np.linalg.norm(new_node_pos - pos[0]))
         
-        # 改进：新节点的下放速度应为真实的材料输送速度！
-        # vel[0] 是船体边界静止，不能代表绳带滑动速度
-        if hasattr(self, 'release_duration') and self.release_duration > 1e-6:
-            v_payout = (self.growth_target_length - self.growth_initial_length) / self.release_duration
-        else:
-            v_payout = getattr(self, 'release_speed', 0.0)
-            
         top_dir_normalized = top_vec / (np.linalg.norm(top_vec) + 1e-12)
-        material_vel_top = vel[0] + v_payout * top_dir_normalized
-        
-        # A newly introduced node carries the incoming material velocity.
-        # The momentum remap below is applied to the pre-existing free nodes,
-        # so it cannot erase the payout kinematics at the new node.
-        new_node_vel = material_vel_top
+
+        # This node splits an existing segment, so preserve its axial strain
+        # rate. Payout mass flux is handled separately in the equations of motion.
+        payout_speed = self._growth_rate_from_elapsed(0.0)
+        new_node_vel = (
+            vel[0]
+            + ratio * (vel[1] - vel[0])
+            + payout_speed * top_dir_normalized
+        )
 
         # 组合：[node0, new_node, node1, node2, ...]
         new_positions = np.vstack([pos[0:1], new_node_pos[None, :], pos[1:]])
@@ -2133,6 +2203,23 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         # 更新初始状态
         self.init_state = np.concatenate([new_positions.flatten(), new_velocities.flatten()])
         self.current_segments += 1
+
+        remapped_top_tension = float(
+            self._compute_axial_tension_components(
+                new_positions,
+                new_velocities,
+                current_time_abs,
+                apply_remap_transition=False,
+            )[2][0]
+        )
+        transition_time = max(
+            float(self.config.get('node_remap_tension_transition_s', 3.0)), 1e-6
+        )
+        self._tension_remap_corrections.append((
+            float(current_time_abs),
+            previous_top_total_tension - remapped_top_tension,
+            transition_time,
+        ))
 
         # --- 记录能量 (跳变后) ---
         E_after = self._compute_system_energy(self.init_state)
@@ -2390,9 +2477,34 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         solve_times = []
         methods_used = []
 
+        settle_periods = max(
+            float(self.config.get('initial_dynamic_settle_periods', 0.0)), 0.0
+        )
+        if settle_periods > 0.0:
+            settle_duration = settle_periods * float(self.config['wave_period'])
+            self._log(
+                f"初始动态预运行 {settle_periods:g} 个波浪周期 "
+                f"({settle_duration:.1f}s)，下放前先建立波浪响应..."
+            )
+            self.time_offset = -settle_duration
+            settle_solution = self._solve_ode((0.0, settle_duration), t_eval=[settle_duration])
+            if not settle_solution.success:
+                raise RuntimeError(
+                    f"Initial dynamic settling failed: {settle_solution.message}"
+                )
+            self.init_state = settle_solution.y[:, -1].copy()
+            self.init_state[:3] = self.top_position_abs(0.0)
+            self.init_state[3 * self.config['N']:3 * self.config['N'] + 3] = (
+                self.top_velocity_abs(0.0)
+            )
+            self.time_offset = 0.0
+
         # 初始快照
         init_positions = self.init_state[:3 * self.config['N']].reshape(self.config['N'], 3)
-        self._record_release_snapshot(abs_time, init_positions)
+        init_velocities = self.init_state[3 * self.config['N']:].reshape(
+            self.config['N'], 3
+        )
+        self._record_release_snapshot(abs_time, init_positions, init_velocities)
 
         target_total_segments = self.total_segments
 
@@ -2405,7 +2517,6 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
             pseudo = _SimpleSol()
             pseudo.y = self.init_state.reshape(-1, 1)
 
-            # 添加新段
             self.add_new_segment(pseudo, abs_time)
 
             # 计算增长时长
@@ -2484,7 +2595,10 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
 
             # 记录快照
             final_pos = self.init_state[:3 * self.config['N']].reshape(self.config['N'], 3)
-            self._record_release_snapshot(abs_time, final_pos)
+            final_velocities = self.init_state[3 * self.config['N']:].reshape(
+                self.config['N'], 3
+            )
+            self._record_release_snapshot(abs_time, final_pos, final_velocities)
 
             # ATC 更新：基于本段末状态，生成下一段放缆速度命令
             if self.atc_enabled and (not self.target_reached):
@@ -2652,16 +2766,22 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
             t = sol.t[i] + abs_time
             pos = sol.y[:3*N, i].reshape(N, 3).copy()
             pos[0] = self.top_position_abs(t)
+            vel = sol.y[3*N:6*N, i].reshape(N, 3).copy()
+            vel[0] = self.top_velocity_abs(t)
             l, l_unit, l_norm = self._compute_segment_vectors(pos)
             strain = self._compute_strain(l_norm, t)
-            T = self._compute_tension(l, l_unit, l_norm, t)
+            elastic_T = self._compute_tension(l, l_unit, l_norm, t)
+            _, _, total = self._compute_axial_tension_components(
+                pos, vel, t,
+                elastic_override=np.linalg.norm(elastic_T, axis=1),
+            )
+            T = total[:, None] * l_unit
             
             if T.size > 0:
                 stress = self.compute_stress_from_tension(T) if hasattr(self, 'compute_stress_from_tension') else (np.linalg.norm(T, axis=1) / self.A)
             else:
                 stress = np.array([])
             Tmag = np.linalg.norm(T, axis=1) if T.size > 0 else np.array([])
-                
             static_top = self._estimate_static_top_tension_from_positions(pos)
             if self.atc_enabled:
                 control_target = self.tension_control_target_scale * static_top
@@ -2744,15 +2864,22 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
                     self.growing_segment_idx = 0
                     self.growth_start_time_abs = start_time_of_N[Ni]
                     
+                max_N = int(np.max(N_of_t))
                 pos = Y[:3*Ni, i].reshape(Ni, 3).copy()
                 pos[0] = self.top_position_abs(float(t))
+                vel = Y[3*max_N:3*max_N + 3*Ni, i].reshape(Ni, 3).copy()
+                vel[0] = self.top_velocity_abs(float(t))
 
                 l, l_unit, l_norm = self._compute_segment_vectors(pos)
                 strain = self._compute_strain(l_norm, t)
-                T = self._compute_tension(l, l_unit, l_norm, t)
+                elastic_T = self._compute_tension(l, l_unit, l_norm, t)
+                _, _, total = self._compute_axial_tension_components(
+                    pos, vel, float(t),
+                    elastic_override=np.linalg.norm(elastic_T, axis=1),
+                )
+                Tmag = total
 
-                if T.size > 0:
-                    Tmag = np.linalg.norm(T, axis=1)
+                if Tmag.size > 0:
                     stress = Tmag / self.A
                 else:
                     stress = np.array([])
@@ -3017,8 +3144,6 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         }
 
     def _build_tension_history_bundle(self, times, Y, N_of_t, include_segment_details=False):
-        # Historical states span different rest lengths and node counts. Use
-        # forces evaluated during each integration block, before l0 is updated.
         full = getattr(self, 'full_solution', None)
         cache_names = ['_hist_max_tension', '_hist_mean_tension']
         if include_segment_details:
@@ -3053,7 +3178,12 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         for i, t in enumerate(times):
             pos = Y[:3 * int(N_of_t[i]), i].reshape(int(N_of_t[i]), 3).copy()
             pos[0] = self.top_position_abs(float(t))
-            T = self._compute_tension(*self._compute_segment_vectors(pos), t)
+            max_N = int(np.max(N_of_t))
+            vel = Y[3 * max_N:3 * max_N + 3 * int(N_of_t[i]), i].reshape(
+                int(N_of_t[i]), 3
+            ).copy()
+            vel[0] = self.top_velocity_abs(float(t))
+            T = self._compute_total_tension_vectors(pos, vel, float(t))
             Tmag = np.linalg.norm(T, axis=1) if T.size else np.array([])
             max_tension_history.append(float(Tmag.max()) if Tmag.size else 0.0)
             mean_tension_history.append(float(Tmag.mean()) if Tmag.size else 0.0)
