@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import pandas as pd
 import matplotlib
 import matplotlib.pyplot as plt
 from scipy.signal import butter, sosfiltfilt
@@ -42,6 +43,7 @@ _simulation_module = importlib.import_module(
 _simulation_module = importlib.reload(_simulation_module)
 DEFAULT_CONFIG = _simulation_module.DEFAULT_CONFIG
 DynamicWireRopeSystem3D = _simulation_module.DynamicWireRopeSystem3D
+ORCAFLEX_TENSION_FILE = ROOT.parent / "Orcaflex结果" / "钢丝绳顶端张力与重物位置时变2.xlsx"
 
 
 def main() -> None:
@@ -58,9 +60,13 @@ def main() -> None:
                         help="Use 0.1 s integration max step and output interval for a faster comparison run")
     parser.add_argument("--match-orcaflex-damping", action="store_true",
                         help="Disable Python structural damping to match the shown OrcaFlex line type")
+    parser.add_argument("--segments", type=int, default=30,
+                        help="Number of rope elements; increase for mesh-convergence checks")
     args, _unknown_args = parser.parse_known_args()
     if args.orcaflex_numerics and args.fast_orcaflex:
         parser.error("Choose either --orcaflex-numerics or --fast-orcaflex")
+    if args.segments < 2:
+        parser.error("--segments must be at least 2")
 
     result_name = "orcaflex_case_b_heave_only"
     if args.orig_eom:
@@ -95,7 +101,7 @@ def main() -> None:
         "yaw_RAO": 0.0,
         "winch_offset": [0.0, 0.0, 0.0],
         "total_depth": 1500.0,
-        "total_segments": 30,
+        "total_segments": args.segments,
         "release_speed": 0.6,
         "growth_initial_length": 10.0,
         "conservative_node_remap_enabled": False,
@@ -140,12 +146,19 @@ def main() -> None:
             3 * max_nodes : 3 * max_nodes + 3 * node_count, i
         ].reshape(node_count, 3).copy()
         velocities[0] = system.top_velocity_abs(float(time_s))
-        eligible_starts = release_times[release_times <= float(time_s) + 1e-8]
+        # At a release timestamp, the saved state is the final state of the
+        # previous mesh block; the new block's first state is intentionally
+        # omitted when blocks are concatenated. Keep the boundary sample on
+        # the previous payout stage (except at the initial t=0 state).
+        if float(time_s) <= float(times[0]) + 1e-8:
+            eligible_starts = release_times[release_times <= float(time_s) + 1e-8]
+        else:
+            eligible_starts = release_times[release_times < float(time_s) - 1e-8]
         growth_start = float(eligible_starts[-1]) if len(eligible_starts) else 0.0
         elapsed_growth = max(float(time_s) - growth_start, 0.0)
         growth_fraction = min(elapsed_growth / system.release_duration, 1.0)
         target_time = system.target_reach_time
-        is_growing = target_time is None or float(time_s) < float(target_time) - 1e-8
+        is_growing = target_time is None or float(time_s) <= float(target_time) + 1e-8
         if not is_growing and target_time is not None:
             elapsed_to_stop = max(float(target_time) - growth_start, 0.0)
             growth_fraction = min(elapsed_to_stop / system.release_duration, 1.0)
@@ -225,6 +238,8 @@ def main() -> None:
             "heave_period_s": config["wave_period"],
             "payout_speed_m_s": config["release_speed"],
             "segments": config["total_segments"],
+            "segment_length_m": system.segment_length,
+            "segment_payout_interval_s": system.release_duration,
             "line_total_length_m": config["total_depth"],
             "initial_static_top_tension_kN": getattr(system, "initial_static_top_tension_n", None) / 1000.0,
             "initial_static_residual_N": getattr(system, "initial_static_residual_n", None),
@@ -269,6 +284,7 @@ def main() -> None:
 
     final_positions = solution.y[: 3 * node_counts[-1], -1].reshape(node_counts[-1], 3)
     create_plots(times, rows, final_positions, output_dir)
+    print(f"Visualization completed: {output_dir}")
 
     system.export_data_to_excel(str(output_dir / "simulation_data.xlsx"), solution)
     system.export_visualization_payload(str(output_dir / "visualization_payload.npz"), solution)
@@ -321,25 +337,102 @@ def create_plots(times, rows, final_positions, output_dir):
         effective_area = np.pi * (DEFAULT_CONFIG["d"] / 2.0) ** 2
         elastic_stress = elastic_tension * 1000.0 / effective_area / 1e6
 
-    fig, ax = plt.subplots(figsize=(9, 4.8), constrained_layout=True)
+    orcaflex_time, orcaflex_tension = load_orcaflex_tension()
+
+    fig = plt.figure(figsize=(11.5, 8.2), constrained_layout=True)
+    grid = fig.add_gridspec(2, 3, height_ratios=(2.15, 1.0))
+    ax = fig.add_subplot(grid[0, :])
     ax.plot(times, filtered_tension, color="#176b87", linewidth=1.15,
             label="Continuous wet-weight + wave response")
     ax.plot(times, filtered_elastic_tension, color="#bd3b32", linewidth=0.9,
             alpha=0.9, label="Filtered elastic-only tension")
+    if orcaflex_time is not None:
+        ax.plot(orcaflex_time, orcaflex_tension, color="#d55e00", linewidth=1.0,
+                alpha=0.9, label="OrcaFlex effective tension")
     ax.set(xlabel="Time (s)", ylabel="Top-end tension (kN)",
-           title="Case B: top-end tension")
+           title="Case B: top-end tension comparison")
     ax.grid(True, alpha=0.25)
-    ax.legend()
+    ax.legend(loc="upper left", ncol=3, fontsize=8)
+
+    if orcaflex_time is not None:
+        common_end = min(float(times[-1]), float(orcaflex_time[-1]))
+        windows = [
+            ("Initial", 0.0, min(80.0, common_end)),
+            ("Middle", max(0.0, common_end / 2.0 - 40.0), min(common_end, common_end / 2.0 + 40.0)),
+            ("Final", max(0.0, common_end - 80.0), common_end),
+        ]
+        window_axes = [fig.add_subplot(grid[1, i]) for i in range(3)]
+        model_mask = times <= common_end
+        compare_time = times[model_mask]
+        compare_model = filtered_tension[model_mask]
+        compare_orcaflex = np.interp(compare_time, orcaflex_time, orcaflex_tension)
+        metric_ranges = [("Overall", 0.0, common_end), *windows]
+        metric_rows = []
+        metric_text = []
+        for label, start, end in metric_ranges:
+            mask = (compare_time >= start) & (compare_time <= end)
+            delta = compare_model[mask] - compare_orcaflex[mask]
+            reference = compare_orcaflex[mask]
+            if delta.size == 0:
+                continue
+            rmse = float(np.sqrt(np.mean(delta ** 2)))
+            nrmse = float(100.0 * rmse / np.ptp(reference)) if np.ptp(reference) > 0 else np.nan
+            mae = float(np.mean(np.abs(delta)))
+            bias = float(np.mean(delta))
+            metric_rows.append({
+                "period": label, "start_s": start, "end_s": end,
+                "n_samples": int(delta.size), "RMSE_kN": rmse,
+                "NRMSE_range_percent": nrmse, "MAE_kN": mae,
+                "bias_model_minus_orcaflex_kN": bias,
+            })
+            if label == "Overall":
+                metric_text.append(f"Overall: RMSE {rmse:.2f} kN; NRMSE {nrmse:.1f}% (range-normalized)")
+            else:
+                metric_text.append(f"{label}: {rmse:.2f} kN / {nrmse:.1f}%")
+
+        for index, ((label, start, end), zoom_ax) in enumerate(zip(windows, window_axes)):
+            ax.axvspan(start, end, color="#56B4E9", alpha=0.12, linewidth=0)
+            zoom_ax.plot(times, filtered_tension, color="#176b87", linewidth=1.05,
+                         label="Model")
+            zoom_ax.plot(orcaflex_time, orcaflex_tension, color="#d55e00", linewidth=1.0,
+                         label="OrcaFlex")
+            zoom_ax.set_xlim(start, end)
+            visible = (compare_time >= start) & (compare_time <= end)
+            low = min(float(compare_model[visible].min()), float(compare_orcaflex[visible].min()))
+            high = max(float(compare_model[visible].max()), float(compare_orcaflex[visible].max()))
+            pad = max((high - low) * 0.12, 0.5)
+            zoom_ax.set_ylim(low - pad, high + pad)
+            zoom_ax.set_title(label, fontsize=9)
+            zoom_ax.set_xlabel("Time (s)", fontsize=8)
+            if index == 0:
+                zoom_ax.set_ylabel("Tension (kN)", fontsize=8)
+                zoom_ax.legend(frameon=False, fontsize=7, loc="best")
+            zoom_ax.tick_params(labelsize=7)
+            zoom_ax.grid(True, alpha=0.25)
+        ax.text(0.99, 0.03, "\n".join(metric_text), transform=ax.transAxes,
+                ha="right", va="bottom", fontsize=8,
+                bbox={"facecolor": "white", "edgecolor": "#cccccc", "alpha": 0.9, "pad": 4})
+        pd.DataFrame(metric_rows).to_csv(
+            output_dir / "top_end_tension_metrics.csv", index=False, float_format="%.6g"
+        )
+    else:
+        for i in range(3):
+            fig.add_subplot(grid[1, i]).set_axis_off()
     fig.savefig(output_dir / "top_end_tension.png", dpi=200)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(9, 4.8), constrained_layout=True)
-    ax.plot(times, tension, color="#176b87", linewidth=0.8,
-            label="Raw elastic + axial damping")
-    ax.plot(times, elastic_tension, color="#bd3b32", linewidth=0.8,
-            label="Raw elastic only")
+    ax.plot(times, tension, color="#176b87", linewidth=1.15, alpha=1.0,
+            label="Instantaneous tension (elastic + damping)")
+    ax.plot(times, elastic_tension, color="#f0aaa3", linewidth=0.65, alpha=0.35,
+            label="Instantaneous elastic tension")
+    ax.plot(times, filtered_tension, color="#8bb8c5", linewidth=0.9, alpha=0.4,
+            label="Continuous wet-weight trend + wave response")
+    if orcaflex_time is not None:
+        ax.plot(orcaflex_time, orcaflex_tension, color="#f2b98f", linewidth=0.8,
+                alpha=0.4, label="OrcaFlex effective tension")
     ax.set(xlabel="Time (s)", ylabel="Top-end tension (kN)",
-           title="Case B: raw top-end tension")
+           title="Case B: instantaneous and OrcaFlex top-end tension")
     ax.grid(True, alpha=0.25)
     ax.legend()
     fig.savefig(output_dir / "top_end_tension_raw.png", dpi=200)
@@ -358,12 +451,14 @@ def create_plots(times, rows, final_positions, output_dir):
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(9, 4.8), constrained_layout=True)
-    ax.plot(times, stress, color="#176b87", linewidth=0.8,
-            label="Raw elastic + axial damping")
-    ax.plot(times, elastic_stress, color="#bd3b32", linewidth=0.8,
-            label="Raw elastic only")
+    ax.plot(times, stress, color="#176b87", linewidth=0.55, alpha=0.35,
+            label="Instantaneous nominal stress (elastic + damping)")
+    ax.plot(times, elastic_stress, color="#bd3b32", linewidth=0.55, alpha=0.28,
+            label="Instantaneous elastic stress")
+    ax.plot(times, filtered_stress, color="#176b87", linewidth=1.25,
+            label="Continuous wet-weight trend + wave response")
     ax.set(xlabel="Time (s)", ylabel="Top-end nominal axial stress (MPa)",
-           title="Case B: raw top-end nominal axial stress")
+           title="Case B: instantaneous and OrcaFlex-comparable top-end stress")
     ax.grid(True, alpha=0.25)
     ax.legend()
     fig.savefig(output_dir / "top_end_nominal_stress_raw.png", dpi=200)
@@ -399,6 +494,27 @@ def create_plots(times, rows, final_positions, output_dir):
     ax.grid(True, alpha=0.25)
     ax.legend()
     fig.savefig(output_dir / "final_rope_configuration.png", dpi=200)
+
+
+def load_orcaflex_tension():
+    """Load OrcaFlex Time/Effective tension data for comparison plots."""
+    if not ORCAFLEX_TENSION_FILE.exists():
+        return None, None
+
+    raw = pd.read_excel(ORCAFLEX_TENSION_FILE, sheet_name=0, header=None)
+    header_rows = raw.index[
+        raw.iloc[:, 0].astype(str).str.strip().eq("Time")
+    ]
+    if len(header_rows) != 1:
+        raise ValueError(
+            f"Could not identify the OrcaFlex data header row in {ORCAFLEX_TENSION_FILE}"
+        )
+    data = raw.iloc[int(header_rows[0]) + 1:, :2].copy()
+    data.columns = ["time_s", "tension_kN"]
+    data = data.apply(pd.to_numeric, errors="coerce").dropna()
+    if data.empty:
+        raise ValueError(f"No numeric OrcaFlex tension data found in {ORCAFLEX_TENSION_FILE}")
+    return data["time_s"].to_numpy(), data["tension_kN"].to_numpy()
 
 
 def show_plots(output_dir):
@@ -568,6 +684,7 @@ def regenerate_plots(output_dir):
             )
     final_positions = np.asarray(data["positions_history"][-1], dtype=float)
     create_plots(np.asarray(data["times"], dtype=float), rows, final_positions, output_dir)
+    print(f"Visualization completed: {output_dir}")
     show_plots(output_dir)
 
 
