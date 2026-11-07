@@ -979,6 +979,41 @@ class WireRopeSystem3D:
         
         return M
 
+    def _compute_rope_mass_flux_force(self, v, l_unit, t_abs):
+        """Return the nodal force from rope material entering the growing element."""
+        flux_force = np.zeros_like(v)
+        if not self.config.get('rope_mass_flux_enabled', True):
+            return flux_force
+
+        segment_idx = getattr(self, 'growing_segment_idx', None)
+        start_time = getattr(self, 'growth_start_time_abs', None)
+        duration = float(getattr(self, 'release_duration', 0.0))
+        if segment_idx is None or start_time is None or duration <= 0.0:
+            return flux_force
+        if not self._is_growing_segment(segment_idx):
+            return flux_force
+
+        elapsed = t_abs - start_time
+        if elapsed < 0.0 or elapsed >= duration:
+            return flux_force
+
+        growth_length = float(getattr(self, 'growth_target_length', 0.0)) - float(
+            getattr(self, 'growth_initial_length', 0.0)
+        )
+        payout_speed = max(growth_length / duration, 0.0)
+        if payout_speed == 0.0:
+            return flux_force
+
+        mass_rate = self.config['rho_c'] * self.A * payout_speed
+        material_velocity = v[0] + payout_speed * l_unit[segment_idx]
+        if segment_idx == 0:
+            node_idx = 1
+            flux_force[node_idx] += mass_rate * (material_velocity - v[node_idx])
+        else:
+            for node_idx in (segment_idx, segment_idx + 1):
+                flux_force[node_idx] += 0.5 * mass_rate * (material_velocity - v[node_idx])
+        return flux_force
+
     def _compute_added_mass(self, r, v, t_abs):
         """
         计算附加质量 - 钢丝绳 + 重物单元（PCH + 工具串）
@@ -1125,6 +1160,7 @@ class WireRopeSystem3D:
         M = self._compute_mass(t_abs)    # 传入t_abs，让新段质量逐渐增长
         M_added = self._compute_added_mass(r, v, t_abs)
         M_total = M + M_added
+        F_mass_flux = self._compute_rope_mass_flux_force(v, l_unit, t_abs)
 
         
         F_damp = np.zeros((N, 3))
@@ -1153,6 +1189,12 @@ class WireRopeSystem3D:
 
             dv = v[j + 1] - v[j]
             dv_par = np.dot(dv, l_unit[j])
+            if is_growing:
+                dv_par -= max(
+                    (self.growth_target_length - self.growth_initial_length)
+                    / max(float(getattr(self, 'release_duration', 0.0)), 1e-6),
+                    0.0,
+                )
             
             f_damp_mag = c_seg * dv_par
             f_damp_vec = f_damp_mag * l_unit[j]
@@ -1179,7 +1221,7 @@ class WireRopeSystem3D:
 
         F = np.zeros((N, 3))
         for j in range(1, N):
-            F[j] = D[j] + W[j] + F_damp[j] + F_rayleigh[j]
+            F[j] = D[j] + W[j] + F_damp[j] + F_rayleigh[j] + F_mass_flux[j]
             if j < N - 1:
                 F[j] += T[j]
             if j > 0:
@@ -3223,7 +3265,7 @@ class DynamicWireRopeSystem3D(WireRopeSystem3D):
         filtered_mean_stress = self._engineering_filter_series(times, raw_mean_stress)
 
         if output_path is None:
-            output_path = os.path.join(os.getcwd(), 'SCI_paper', 'visualization_payload.npz')
+            output_path = os.path.join(os.getcwd(), 'results', 'visualization', 'visualization_payload.npz')
 
         output_dir = os.path.dirname(output_path)
         if output_dir:
@@ -3296,7 +3338,7 @@ def run_dynamic_3d_simulation():
 
     print("\n三维连续动态下放系统初始化（带PCH细化和25m停止）...")
     system = DynamicWireRopeSystem3D(config)
-    output_dir = os.path.join(os.getcwd(), 'SCI_paper')
+    output_dir = os.path.join(os.getcwd(), 'results', 'visualization')
     os.makedirs(output_dir, exist_ok=True)
 
     # 计算总时间（足够长，但会在25m处自动停止）
