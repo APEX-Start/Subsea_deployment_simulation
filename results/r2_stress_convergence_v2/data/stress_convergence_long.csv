@@ -1,0 +1,313 @@
+﻿scenario_key,scenario_name,N,N_ref,metric,stress_MPa,change_from_previous_N_pct,difference_vs_reference_N_pct
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Top stress (max),107.44276257702307,,1.9765394292777843
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Top stress (sigma95),98.51350837744063,,-0.5709410374112158
+case_a_slow_small_wave,"A: Slow, small wave",10,80,"Top stress (max, filtered)",101.30610702979695,,-3.233646793897886
+case_a_slow_small_wave,"A: Slow, small wave",10,80,"Top stress (sigma95, filtered)",98.48009348303695,,-0.5375916498026692
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Top stress final-50s sigma95 (raw),101.2527017054235,,-3.316624466136273
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Top stress final-50s sigma95 (filtered),101.22073208023917,,-2.9996420769911345
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Maximum stress,107.44276257702307,,1.9765394292777843
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Full-run sigma95 (raw),98.51350837744063,,-0.717357671020743
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Full-run sigma95 (filtered),98.48009348303695,,-0.6429680762761186
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Maximum mean stress,58.12205912229816,,2.1258140583889156
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Maximum mean stress (filtered),57.874137773363856,,1.910325701601194
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Final-50-s sigma95 (raw),101.2527017054235,,-3.316624466136273
+case_a_slow_small_wave,"A: Slow, small wave",10,80,Final-50-s sigma95 (filtered),101.22073208023917,,-3.000963231062724
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Top stress (max),120.89999830888286,12.525027660390453,14.749129199903804
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Top stress (sigma95),98.46303678102403,-0.05123317324485571,-0.6218816994452486
+case_a_slow_small_wave,"A: Slow, small wave",20,80,"Top stress (max, filtered)",103.80116743638604,2.4628923958702935,-0.8503956390238068
+case_a_slow_small_wave,"A: Slow, small wave",20,80,"Top stress (sigma95, filtered)",98.43731437210201,-0.043439348422544787,-0.5807974719153657
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Top stress final-50s sigma95 (raw),103.7314185032973,2.448050033356326,-0.9497670591295004
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Top stress final-50s sigma95 (filtered),103.72484966686544,2.4739176798693903,-0.5999330727972291
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Maximum stress,120.89999830888286,12.525027660390453,14.749129199903804
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Full-run sigma95 (raw),98.46485982893,-0.04938261697496054,-0.7663860380046827
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Full-run sigma95 (filtered),98.43731438807772,-0.04343933220026634,-0.6861281074377896
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Maximum mean stress,59.23162621287586,1.9090292177071546,4.075425687584841
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Maximum mean stress (filtered),57.97439318078162,0.17323006661518545,2.08686502670183
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Final-50-s sigma95 (raw),103.7314185032973,2.448050033356326,-0.9497670591295004
+case_a_slow_small_wave,"A: Slow, small wave",20,80,Final-50-s sigma95 (filtered),103.72484966686544,2.4739176798693903,-0.6012869111329738
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Top stress (max),175.7845305600297,45.39663607845918,66.84137378598507
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Top stress (sigma95),98.49654774270802,0.03403405255366403,-0.5880592984359955
+case_a_slow_small_wave,"A: Slow, small wave",30,80,"Top stress (max, filtered)",104.60155381212702,0.7710764681249822,-0.08587637155729817
+case_a_slow_small_wave,"A: Slow, small wave",30,80,"Top stress (sigma95, filtered)",98.45847402683646,0.021495562805037133,-0.5594267547956742
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Top stress final-50s sigma95 (raw),105.30262104057644,1.5146833620415503,0.550530339289264
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Top stress final-50s sigma95 (filtered),104.39147420965224,0.6426854750118354,0.03889671949594634
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Maximum stress,175.7845305600297,45.39663607845918,66.84137378598507
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Full-run sigma95 (raw),98.60131004274736,0.13857757382117797,-0.6288705033610761
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Full-run sigma95 (filtered),98.45847419240556,0.02149571476972347,-0.664779880808996
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Maximum mean stress,58.31989611339691,-1.5392623126743705,2.4734318832204263
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Maximum mean stress (filtered),57.97910165183237,0.008121639214182632,2.095156153564368
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Final-50-s sigma95 (raw),105.30262104057644,1.5146833620415503,0.550530339289264
+case_a_slow_small_wave,"A: Slow, small wave",30,80,Final-50-s sigma95 (filtered),104.39147420965224,0.6426854750118354,0.03753418023786256
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Top stress (max),107.04420885817073,-39.104875430653685,1.5982624001843173
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Top stress (sigma95),98.70575462014037,0.21240021323269068,-0.3769081244071175
+case_a_slow_small_wave,"A: Slow, small wave",40,80,"Top stress (max, filtered)",103.74346987623477,-0.8203357451395438,-0.9055076421243288
+case_a_slow_small_wave,"A: Slow, small wave",40,80,"Top stress (sigma95, filtered)",98.63611575016203,0.18042299058703606,-0.38001309868978445
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Top stress final-50s sigma95 (raw),103.7148483596274,-1.5078187658189675,-0.9655894262970338
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Top stress final-50s sigma95 (filtered),103.68991924984854,-0.6720423915029203,-0.6334070744508906
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Maximum stress,107.04420885817073,-39.104875430653685,1.5982624001843173
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Full-run sigma95 (raw),98.81454741246358,0.2162622074937734,-0.4139683051001485
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Full-run sigma95 (filtered),98.74759265959713,0.2936450819119759,-0.3730868923225559
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Maximum mean stress,57.10026545087703,-2.091277152051904,0.33042841532316636
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Maximum mean stress (filtered),56.79910333627689,-2.0352131749840368,0.017302084506500635
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Final-50-s sigma95 (raw),103.7148483596274,-1.5078187658189675,-0.9655894262970338
+case_a_slow_small_wave,"A: Slow, small wave",40,80,Final-50-s sigma95 (filtered),103.68991924975785,-0.6720423915897987,-0.6347604569544703
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Top stress (max),108.40996082625144,1.2758765585257095,2.894530814017709
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Top stress (sigma95),99.02542103555511,0.3238579317335141,-0.054270839529843865
+case_a_slow_small_wave,"A: Slow, small wave",50,80,"Top stress (max, filtered)",104.31652689288903,0.5523788796903686,-0.3581305954030372
+case_a_slow_small_wave,"A: Slow, small wave",50,80,"Top stress (sigma95, filtered)",99.01993044796409,0.38912186969550383,0.007630056931009855
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Top stress final-50s sigma95 (raw),104.31328132171079,0.5769983484026792,-0.3941625129364394
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Top stress final-50s sigma95 (filtered),104.21944409974941,0.510681128630197,-0.12596063621732298
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Maximum stress,108.40996082625144,1.2758765585257095,2.894530814017709
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Full-run sigma95 (raw),99.14142408763213,0.33079813016207743,-0.08453957435080597
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Full-run sigma95 (filtered),99.03050042046613,0.2864958559994818,-0.08765991480885547
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Maximum mean stress,57.485366127485655,0.6744288727342649,1.007085792694089
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Maximum mean stress (filtered),57.05234333348271,0.44585210387304824,0.46323133008733497
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Final-50-s sigma95 (raw),104.31328132171079,0.5769983484026792,-0.3941625129364394
+case_a_slow_small_wave,"A: Slow, small wave",50,80,Final-50-s sigma95 (filtered),104.21944863228131,0.5106854999549055,-0.12731658661267875
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Top stress (max),117.16493159816397,8.075799221018192,11.204086531966473
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Top stress (sigma95),99.08491718702146,0.060081695027568736,0.00577824865742965
+case_a_slow_small_wave,"A: Slow, small wave",60,80,"Top stress (max, filtered)",105.27179011251043,0.9157352608204198,0.5543251372754907
+case_a_slow_small_wave,"A: Slow, small wave",60,80,"Top stress (sigma95, filtered)",99.04350812444723,0.02381104124844148,0.03144291497545446
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Top stress final-50s sigma95 (raw),105.62926056698218,1.2615644226671425,0.8624292957000063
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Top stress final-50s sigma95 (filtered),104.71036224897283,0.4710427631465352,0.3444887984678972
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Maximum stress,117.16493159816397,8.075799221018192,11.204086531966473
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Full-run sigma95 (raw),99.16379719075573,0.022566856719571336,-0.06199179555584972
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Full-run sigma95 (filtered),99.09181362603763,0.06191345626971824,-0.025800731822158477
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Maximum mean stress,57.301323458379926,-0.32015568744500345,0.6837058628063248
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Maximum mean stress (filtered),57.22650940479723,0.3052741765513118,0.7699196322670986
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Final-50-s sigma95 (raw),105.62926056698218,1.2615644226671425,0.8624292957000063
+case_a_slow_small_wave,"A: Slow, small wave",60,80,Final-50-s sigma95 (filtered),104.76810556590011,0.5264439035315124,0.39845706651042684
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Top stress (max),111.60989528325467,-4.741210735274608,5.931666443248814
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Top stress (sigma95),99.01948646341009,-0.06603499853350163,-0.06026056554248817
+case_a_slow_small_wave,"A: Slow, small wave",70,80,"Top stress (max, filtered)",105.59669385156286,0.30863324230089195,0.8646692112204449
+case_a_slow_small_wave,"A: Slow, small wave",70,80,"Top stress (sigma95, filtered)",98.96840438857295,-0.07582903442789211,-0.04440996231125952
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Top stress final-50s sigma95 (raw),104.08865141065105,-1.4585060503705696,-0.6086553381285161
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Top stress final-50s sigma95 (filtered),103.92189256686129,-0.7530006249398439,-0.4111058292772578
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Maximum stress,111.60989528325467,-4.741210735274608,5.931666443248814
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Full-run sigma95 (raw),99.07979510321744,-0.08471043860563823,-0.1466497206395731
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Full-run sigma95 (filtered),99.02491555692245,-0.0675111966036362,-0.09329451004300905
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Maximum mean stress,57.036803380316684,-0.46162996262271827,0.21891970906468436
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Maximum mean stress (filtered),56.660643544337624,-0.9888177111361032,-0.22651118055437564
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Final-50-s sigma95 (raw),104.08865141065105,-1.4585060503705696,-0.6086553381285161
+case_a_slow_small_wave,"A: Slow, small wave",70,80,Final-50-s sigma95 (filtered),103.9227743466483,-0.8068593153286494,-0.4116172367769472
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Top stress (max),105.36027519499835,-5.599521505145592,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Top stress (sigma95),99.07919214493155,0.06029690079591238,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,"Top stress (max, filtered)",104.69145903847966,-0.8572567758188383,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,"Top stress (sigma95, filtered)",99.01237574732582,0.04442969352140739,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Top stress final-50s sigma95 (raw),104.72607223975062,0.6123826377429106,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Top stress final-50s sigma95 (filtered),104.35088513856836,0.4128028860050492,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Maximum stress,105.36027519499835,-5.599521505145592,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Full-run sigma95 (raw),99.22530874129029,0.14686509789535368,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Full-run sigma95 (filtered),99.11738663715302,0.09338162997716641,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Maximum mean stress,56.91221133284454,-0.21844149757371942,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Maximum mean stress (filtered),56.78927760747462,0.22702541851000116,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Final-50-s sigma95 (raw),104.72607223975062,0.6123826377429106,0.0
+case_a_slow_small_wave,"A: Slow, small wave",80,80,Final-50-s sigma95 (filtered),104.35230642687561,0.4133185270771895,0.0
+case_b_general,B: General,10,80,Top stress (max),97.19805590540788,,-5.732756886200636
+case_b_general,B: General,10,80,Top stress (sigma95),94.37527626133225,,-0.7327739362717866
+case_b_general,B: General,10,80,"Top stress (max, filtered)",97.18020250781179,,-5.287115174359025
+case_b_general,B: General,10,80,"Top stress (sigma95, filtered)",94.40118061933119,,-0.5984075884430106
+case_b_general,B: General,10,80,Top stress final-50s sigma95 (raw),96.97767651587766,,-5.027808074306951
+case_b_general,B: General,10,80,Top stress final-50s sigma95 (filtered),96.93612889075311,,-5.042447243120899
+case_b_general,B: General,10,80,Maximum stress,97.19805590540788,,-5.732756886200636
+case_b_general,B: General,10,80,Full-run sigma95 (raw),94.37527626133225,,-1.0035131789033038
+case_b_general,B: General,10,80,Full-run sigma95 (filtered),94.40118061933119,,-1.0928612693262179
+case_b_general,B: General,10,80,Maximum mean stress,54.448100910049156,,0.4402819314089377
+case_b_general,B: General,10,80,Maximum mean stress (filtered),54.4384435823598,,0.0011553049648778322
+case_b_general,B: General,10,80,Final-50-s sigma95 (raw),96.97767651587766,,-5.027808074306951
+case_b_general,B: General,10,80,Final-50-s sigma95 (filtered),96.93612889075311,,-5.0432831762318955
+case_b_general,B: General,20,80,Top stress (max),110.80371535003552,13.997871992284,7.462651135524152
+case_b_general,B: General,20,80,Top stress (sigma95),94.27781792677148,-0.10326680717829141,-0.8352840312022554
+case_b_general,B: General,20,80,"Top stress (max, filtered)",99.42243115829524,2.3072895431589724,-3.10181468675281
+case_b_general,B: General,20,80,"Top stress (sigma95, filtered)",94.2093139797805,-0.20324601693741104,-0.80043736579186
+case_b_general,B: General,20,80,Top stress final-50s sigma95 (raw),99.41356953664992,2.5118079833284503,-2.6422889755753753
+case_b_general,B: General,20,80,Top stress final-50s sigma95 (filtered),99.34546998449683,2.485493408199789,-2.682283528760832
+case_b_general,B: General,20,80,Maximum stress,110.80371535003552,13.997871992284,7.462651135524152
+case_b_general,B: General,20,80,Full-run sigma95 (raw),94.29621434261432,-0.08377397327982129,-1.0864464693207712
+case_b_general,B: General,20,80,Full-run sigma95 (filtered),94.2093139797805,-0.20324601693741104,-1.293886089263072
+case_b_general,B: General,20,80,Maximum mean stress,55.377112073936026,1.706232445869214,2.1540266104451504
+case_b_general,B: General,20,80,Maximum mean stress (filtered),54.55918423779111,0.2217929967976344,0.22295086414801601
+case_b_general,B: General,20,80,Final-50-s sigma95 (raw),99.41356953664992,2.5118079833284503,-2.6422889755753753
+case_b_general,B: General,20,80,Final-50-s sigma95 (filtered),99.34546998449683,2.485493408199789,-2.683140238934199
+case_b_general,B: General,30,80,Top stress (max),111.99516162435387,1.075276465734477,8.618171732638787
+case_b_general,B: General,30,80,Top stress (sigma95),94.27378426055121,-0.004278489159983863,-0.8395267828255091
+case_b_general,B: General,30,80,"Top stress (max, filtered)",101.09262335114074,1.6798947414455312,-1.4740271671194243
+case_b_general,B: General,30,80,"Top stress (sigma95, filtered)",94.30049380316746,0.09678429821336046,-0.7044277652656187
+case_b_general,B: General,30,80,Top stress final-50s sigma95 (raw),101.02242415545734,1.618345087402083,-1.0667052420044831
+case_b_general,B: General,30,80,Top stress final-50s sigma95 (filtered),100.7763119129299,1.4402689208238237,-1.2806467039701268
+case_b_general,B: General,30,80,Maximum stress,111.99516162435387,1.075276465734477,8.618171732638787
+case_b_general,B: General,30,80,Full-run sigma95 (raw),94.3052544683808,0.009586944533774098,-1.0769636818074
+case_b_general,B: General,30,80,Full-run sigma95 (filtered),94.36623083855837,0.16656193761429997,-1.1294792733895704
+case_b_general,B: General,30,80,Maximum mean stress,54.99657751807396,-0.6871693766803825,1.4520554225322426
+case_b_general,B: General,30,80,Maximum mean stress (filtered),54.34732622419025,-0.3883086167078616,-0.16622348997635697
+case_b_general,B: General,30,80,Final-50-s sigma95 (raw),101.02242415545734,1.618345087402083,-1.0667052420044831
+case_b_general,B: General,30,80,Final-50-s sigma95 (filtered),100.77631191306622,1.4402689209610466,-1.2815157529403216
+case_b_general,B: General,40,80,Top stress (max),102.91622382182503,-8.106544667510516,-0.18700887590085644
+case_b_general,B: General,40,80,Top stress (sigma95),95.0322096995953,0.8044924100511063,-0.04178830202258028
+case_b_general,B: General,40,80,"Top stress (max, filtered)",99.53336500315626,-1.542405663535377,-2.993697352147101
+case_b_general,B: General,40,80,"Top stress (sigma95, filtered)",95.07573763583058,0.8220994412619741,0.11188057927401253
+case_b_general,B: General,40,80,Top stress final-50s sigma95 (raw),99.29303415729281,-1.7118872494123492,-2.7603317003901444
+case_b_general,B: General,40,80,Top stress final-50s sigma95 (filtered),99.04777897344142,-1.7152175016901943,-2.973898329259007
+case_b_general,B: General,40,80,Maximum stress,102.91622382182503,-8.106544667510516,-0.18700887590085644
+case_b_general,B: General,40,80,Full-run sigma95 (raw),95.09776956192522,0.840372148945468,-0.2456420356980992
+case_b_general,B: General,40,80,Full-run sigma95 (filtered),95.09152750146043,0.7685976820912815,-0.36956274281326257
+case_b_general,B: General,40,80,Maximum mean stress,53.72214922721643,-2.317286544674003,-0.8988794070693094
+case_b_general,B: General,40,80,Maximum mean stress (filtered),53.34947107182121,-1.8360703675701424,-1.9992418773031027
+case_b_general,B: General,40,80,Final-50-s sigma95 (raw),99.29303415729281,-1.7118872494123492,-2.7603317003901444
+case_b_general,B: General,40,80,Final-50-s sigma95 (filtered),99.04772511376994,-1.7152709465964884,-2.974805232150567
+case_b_general,B: General,50,80,Top stress (max),106.85243560492572,3.82467567981828,3.6305143209217414
+case_b_general,B: General,50,80,Top stress (sigma95),95.09325997714224,0.0642416689456395,0.022426521420415874
+case_b_general,B: General,50,80,"Top stress (max, filtered)",101.13021092656244,1.6043322993807567,-1.437393906332547
+case_b_general,B: General,50,80,"Top stress (sigma95, filtered)",95.09604800174543,0.02136230169746086,0.13326678123835878
+case_b_general,B: General,50,80,Top stress final-50s sigma95 (raw),100.6809616503058,1.397809528928627,-1.4011063509996087
+case_b_general,B: General,50,80,Top stress final-50s sigma95 (filtered),100.57855042957952,1.5454879170471427,-1.4743716515558292
+case_b_general,B: General,50,80,Maximum stress,106.85243560492572,3.82467567981828,3.6305143209217414
+case_b_general,B: General,50,80,Full-run sigma95 (raw),95.24207763540164,0.15174706424891912,-0.0942677260269132
+case_b_general,B: General,50,80,Full-run sigma95 (filtered),95.13499942942751,0.04571587933152954,-0.32401581233929183
+case_b_general,B: General,50,80,Maximum mean stress,54.67928974216697,1.7816497082094471,0.8667554188069325
+case_b_general,B: General,50,80,Maximum mean stress (filtered),53.60523994223819,0.4794215674090803,-1.5294051066384875
+case_b_general,B: General,50,80,Final-50-s sigma95 (raw),100.6809616503058,1.397809528928627,-1.4011063509996087
+case_b_general,B: General,50,80,Final-50-s sigma95 (filtered),100.57863103623359,1.54562451657036,-1.4751600345685445
+case_b_general,B: General,60,80,Top stress (max),102.73564794329509,-3.8527784961794986,-0.36213985031494755
+case_b_general,B: General,60,80,Top stress (sigma95),95.17057545189402,0.08130489455337792,0.10374964983338665
+case_b_general,B: General,60,80,"Top stress (max, filtered)",102.43534069125292,1.2905438965594773,-0.16540020910076209
+case_b_general,B: General,60,80,"Top stress (sigma95, filtered)",95.0016294134287,-0.09928760479614768,0.03384685904713062
+case_b_general,B: General,60,80,Top stress final-50s sigma95 (raw),101.86624858130799,1.177270172606244,-0.24033098555017465
+case_b_general,B: General,60,80,Top stress final-50s sigma95 (filtered),101.94385923673542,1.357455244010327,-0.1369303428457488
+case_b_general,B: General,60,80,Maximum stress,102.73564794329509,-3.8527784961794986,-0.36213985031494755
+case_b_general,B: General,60,80,Full-run sigma95 (raw),95.21027484473757,-0.03339153392455238,-0.1276277825117494
+case_b_general,B: General,60,80,Full-run sigma95 (filtered),95.28006430100424,0.1524831791104881,-0.1720267028402794
+case_b_general,B: General,60,80,Maximum mean stress,54.637278739009005,-0.0768316548295784,0.7892578214457598
+case_b_general,B: General,60,80,Maximum mean stress (filtered),54.264403816179154,1.229663134893599,-0.31854850252440214
+case_b_general,B: General,60,80,Final-50-s sigma95 (raw),101.86624858130799,1.177270172606244,-0.24033098555017465
+case_b_general,B: General,60,80,Final-50-s sigma95 (filtered),101.94260437958276,1.3561263752514185,-0.1390386936230779
+case_b_general,B: General,70,80,Top stress (max),104.41932350366167,1.638842596579412,1.2707678441383143
+case_b_general,B: General,70,80,Top stress (sigma95),95.0778758308315,-0.09740365719379192,0.006244936686331254
+case_b_general,B: General,70,80,"Top stress (max, filtered)",101.66321959392613,-0.7537643669815227,-0.9179178482431704
+case_b_general,B: General,70,80,"Top stress (sigma95, filtered)",95.1841123476994,0.19208400466118788,0.22599587811062827
+case_b_general,B: General,70,80,Top stress final-50s sigma95 (raw),101.51092867825224,-0.34881023695707525,-0.588302923427071
+case_b_general,B: General,70,80,Top stress final-50s sigma95 (filtered),101.39225472980996,-0.5410865461199716,-0.6772759773030261
+case_b_general,B: General,70,80,Maximum stress,104.41932350366167,1.638842596579412,1.2707678441383143
+case_b_general,B: General,70,80,Full-run sigma95 (raw),95.40629698122476,0.20588338475741888,0.07799283784714342
+case_b_general,B: General,70,80,Full-run sigma95 (filtered),95.34733308180346,0.07060110768470745,-0.10154704791329067
+case_b_general,B: General,70,80,Maximum mean stress,53.93228341164492,-1.2903192538773849,-0.511245378064473
+case_b_general,B: General,70,80,Maximum mean stress (filtered),53.90998374840899,-0.653135467904085,-0.9696034171760228
+case_b_general,B: General,70,80,Final-50-s sigma95 (raw),101.51092867825224,-0.34881023695707525,-0.588302923427071
+case_b_general,B: General,70,80,Final-50-s sigma95 (filtered),101.38871042938855,-0.5433390225462427,-0.681622264690428
+case_b_general,B: General,80,80,Top stress (max),103.10904689136866,-1.2548219700418397,0.0
+case_b_general,B: General,80,80,Top stress (sigma95),95.07193864845644,-0.006244546718342346,0.0
+case_b_general,B: General,80,80,"Top stress (max, filtered)",102.60504965793508,0.9264216378065836,0.0
+case_b_general,B: General,80,80,"Top stress (sigma95, filtered)",94.9694852256266,-0.2254862883931551,0.0
+case_b_general,B: General,80,80,Top stress final-50s sigma95 (raw),102.1116545269943,0.5917844084020861,0.0
+case_b_general,B: General,80,80,Top stress final-50s sigma95 (filtered),102.08364271869956,0.681894283475609,0.0
+case_b_general,B: General,80,80,Maximum stress,103.10904689136866,-1.2548219700418397,0.0
+case_b_general,B: General,80,80,Full-run sigma95 (raw),95.33194489202859,-0.07793205642474513,0.0
+case_b_general,B: General,80,80,Full-run sigma95 (filtered),95.44425390404588,0.1016502707624458,0.0
+case_b_general,B: General,80,80,Maximum mean stress,54.20942659961068,0.5138725276110275,0.0
+case_b_general,B: General,80,80,Maximum mean stress (filtered),54.43781465958427,0.9790967729439475,0.0
+case_b_general,B: General,80,80,Final-50-s sigma95 (raw),102.1116545269943,0.5917844084020861,0.0
+case_b_general,B: General,80,80,Final-50-s sigma95 (filtered),102.08454139232576,0.6863002399284037,0.0
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Top stress (max),97.43107837804135,,-7.730958766655309
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Top stress (sigma95),90.92085576654111,,-1.079846720981723
+case_c_fast_large_wave,"C: Fast, large wave",10,80,"Top stress (max, filtered)",93.75847018953891,,-7.81084471789284
+case_c_fast_large_wave,"C: Fast, large wave",10,80,"Top stress (sigma95, filtered)",90.8711211122757,,-1.033762115393776
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Top stress final-50s sigma95 (raw),93.51029211915507,,-8.098061834592926
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Top stress final-50s sigma95 (filtered),93.51281106737794,,-7.2618929038627655
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Maximum stress,97.43107837804135,,-7.730958766655309
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Full-run sigma95 (raw),90.92085576654111,,-1.9289187529557457
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Full-run sigma95 (filtered),90.8711211122757,,-2.1537270145943364
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Maximum mean stress,52.55490589800683,,-1.2594746453800507
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Maximum mean stress (filtered),52.106559251061704,,-2.1639044026735927
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Final-50-s sigma95 (raw),93.51029211915507,,-8.098061834592926
+case_c_fast_large_wave,"C: Fast, large wave",10,80,Final-50-s sigma95 (filtered),93.51281106737794,,-7.604634079154407
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Top stress (max),97.35556400506555,-0.07750542663892176,-7.802472280718856
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Top stress (sigma95),90.83671379420052,-0.0925441931130101,-1.1713915786599434
+case_c_fast_large_wave,"C: Fast, large wave",20,80,"Top stress (max, filtered)",96.93258974225998,3.3854216544962554,-4.6898530918752055
+case_c_fast_large_wave,"C: Fast, large wave",20,80,"Top stress (sigma95, filtered)",90.88880122862005,0.01945625422900501,-1.0145069925500652
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Top stress final-50s sigma95 (raw),96.59563157610395,3.2994651038170293,-5.0657894550938165
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Top stress final-50s sigma95 (filtered),96.48353015141004,3.1768043866114053,-4.3157846495722945
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Maximum stress,97.35556400506555,-0.07750542663892176,-7.802472280718856
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Full-run sigma95 (raw),90.83671379420052,-0.0925441931130101,-2.019677843773027
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Full-run sigma95 (filtered),90.88880122862005,0.01945625422900501,-2.1346897949686894
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Maximum mean stress,53.14810746913766,1.1287273014665054,-0.14496337809099819
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Maximum mean stress (filtered),52.147165559461904,0.07792936049480678,-2.0876613590415087
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Final-50-s sigma95 (raw),96.59563157610395,3.2994651038170293,-5.0657894550938165
+case_c_fast_large_wave,"C: Fast, large wave",20,80,Final-50-s sigma95 (filtered),96.48353015141004,3.1768043866114053,-4.669414041555324
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Top stress (max),118.01885299179318,21.22455886101435,11.766046258459992
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Top stress (sigma95),91.87068160075384,1.1382708195453615,-0.046454367637079816
+case_c_fast_large_wave,"C: Fast, large wave",30,80,"Top stress (max, filtered)",99.87895802815744,3.0396054554322167,-1.792800666875384
+case_c_fast_large_wave,"C: Fast, large wave",30,80,"Top stress (sigma95, filtered)",91.87042408075202,1.0800261845932004,0.05456225087906561
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Top stress final-50s sigma95 (raw),99.80549988974826,3.3229953169418187,-1.9111300845108976
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Top stress final-50s sigma95 (filtered),99.2624057575384,2.8801554024479845,-1.5599305518669877
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Maximum stress,118.01885299179318,21.22455886101435,11.766046258459992
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Full-run sigma95 (raw),91.98492183533186,1.2640352046780539,-0.7811720780613471
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Full-run sigma95 (filtered),91.9086920785225,1.1221303792279507,-1.0365134184323612
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Maximum mean stress,53.659471103166666,0.9621483405141835,0.8157901996865295
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Maximum mean stress (filtered),52.4639921395696,0.6075624182227621,-1.4927827866560412
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Final-50-s sigma95 (raw),99.80549988974826,3.3229953169418187,-1.9111300845108976
+case_c_fast_large_wave,"C: Fast, large wave",30,80,Final-50-s sigma95 (filtered),99.26821363631456,2.886174957046618,-1.918006543216895
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Top stress (max),99.32441152200572,-15.840216199260503,-5.937937106245577
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Top stress (sigma95),91.11597006314034,-0.8214933474568994,-0.8675660955542375
+case_c_fast_large_wave,"C: Fast, large wave",40,80,"Top stress (max, filtered)",99.22259102738056,-0.6571624431562871,-2.4381814973683107
+case_c_fast_large_wave,"C: Fast, large wave",40,80,"Top stress (sigma95, filtered)",91.10735825776352,-0.8305892028078339,-0.7764801400933786
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Top stress final-50s sigma95 (raw),98.20152855855734,-1.6070971368940308,-3.487513504534433
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Top stress final-50s sigma95 (filtered),98.25907560748017,-1.0107856467926029,-2.5549486445413865
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Maximum stress,99.32441152200572,-15.840216199260503,-5.937937106245577
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Full-run sigma95 (raw),91.58323332983015,-0.43668951115792476,-1.2144502926902836
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Full-run sigma95 (filtered),91.55878827696843,-0.38070806323207834,-1.413275391503985
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Maximum mean stress,52.294827726865975,-2.543154727852243,-1.7481113351983966
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Maximum mean stress (filtered),52.24921931726655,-0.4093718635282048,-1.8960436174720838
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Final-50-s sigma95 (raw),98.20152855855734,-1.6070971368940308,-3.487513504534433
+case_c_fast_large_wave,"C: Fast, large wave",40,80,Final-50-s sigma95 (filtered),98.26973396181712,-1.0058402764811771,-2.904554737380852
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Top stress (max),100.54365156592539,1.227533116216391,-4.78329413442845
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Top stress (sigma95),91.4489475278476,0.36544358192807813,-0.5052929782413462
+case_c_fast_large_wave,"C: Fast, large wave",50,80,"Top stress (max, filtered)",99.55951497540839,0.33956374706527925,-2.1068969307557475
+case_c_fast_large_wave,"C: Fast, large wave",50,80,"Top stress (sigma95, filtered)",91.5686485976303,0.5063151305097472,-0.27409644601832756
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Top stress final-50s sigma95 (raw),98.73832832921549,0.5466307689274477,-2.959946557493271
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Top stress final-50s sigma95 (filtered),98.57207083584352,0.31854078254682994,-2.2445464154005483
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Maximum stress,100.54365156592539,1.227533116216391,-4.78329413442845
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Full-run sigma95 (raw),91.85636385996725,0.2982320237083529,-0.9198401486667529
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Full-run sigma95 (filtered),92.1729736114257,0.6708098108499905,-0.751945970634532
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Maximum mean stress,52.52864045373786,0.44710488022463274,-1.3088223460651958
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Maximum mean stress (filtered),52.04229835689485,-0.3960268939431292,-2.2845616687691317
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Final-50-s sigma95 (raw),98.73832832921549,0.5466307689274477,-2.959946557493271
+case_c_fast_large_wave,"C: Fast, large wave",50,80,Final-50-s sigma95 (filtered),98.74616340389358,0.48481808474374105,-2.4338184592852143
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Top stress (max),102.54526953030206,1.9907949763135848,-2.88772473744537
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Top stress (sigma95),91.6186296870438,0.18554850961465974,-0.3206820322170009
+case_c_fast_large_wave,"C: Fast, large wave",60,80,"Top stress (max, filtered)",101.35397572510641,1.8024000520103551,-0.34247159012113865
+case_c_fast_large_wave,"C: Fast, large wave",60,80,"Top stress (sigma95, filtered)",91.42728893348949,-0.15437561469534009,-0.4280489226402688
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Top stress final-50s sigma95 (raw),100.50613662861767,1.7903972340993168,-1.2225441246901316
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Top stress final-50s sigma95 (filtered),99.99341265132719,1.4419315769988192,-0.8349796619257848
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Maximum stress,102.54526953030206,1.9907949763135848,-2.88772473744537
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Full-run sigma95 (raw),92.35624795657156,0.5442019209103246,-0.3806440155147771
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Full-run sigma95 (filtered),92.24071221278955,0.07349074105974784,-0.6790078402409724
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Maximum mean stress,53.38934914107404,1.638551235861918,0.30828316507003406
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Maximum mean stress (filtered),52.94587873459056,1.7362422610530222,-0.5879849328890969
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Final-50-s sigma95 (raw),100.50613662861767,1.7903972340993168,-1.2225441246901316
+case_c_fast_large_wave,"C: Fast, large wave",60,80,Final-50-s sigma95 (filtered),99.98297224464565,1.2525133110167075,-1.211789048437036
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Top stress (max),103.60549287687137,1.0339076111707,-1.8836735321247768
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Top stress (sigma95),92.24334639101912,0.6818664567558506,0.35899780132831893
+case_c_fast_large_wave,"C: Fast, large wave",70,80,"Top stress (max, filtered)",103.36161246246844,1.9808169566107334,1.6315616311609007
+case_c_fast_large_wave,"C: Fast, large wave",70,80,"Top stress (sigma95, filtered)",91.94923059952214,0.5708817051464167,0.14038912951771823
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Top stress final-50s sigma95 (raw),101.86142766259213,1.3484659538575554,0.10943623787509149
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Top stress final-50s sigma95 (filtered),101.92343103062242,1.9301455247108392,1.0790495402081481
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Maximum stress,103.60549287687137,1.0339076111707,-1.8836735321247768
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Full-run sigma95 (raw),92.9839147874925,0.6796149094494138,0.2963839804532713
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Full-run sigma95 (filtered),92.74095106018834,0.5423189342302481,-0.1403712940932588
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Maximum mean stress,53.913095122070764,0.9809933805575994,1.2923007830703441
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Maximum mean stress (filtered),53.71522863145213,1.4530874078381077,0.8565585399292142
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Final-50-s sigma95 (raw),101.86142766259213,1.3484659538575554,0.10943623787509149
+case_c_fast_large_wave,"C: Fast, large wave",70,80,Final-50-s sigma95 (filtered),101.67181466720501,1.6891300434907834,0.45687230217286645
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Top stress (max),105.59454945634698,1.919836993429957,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Top stress (sigma95),91.91337937991865,-0.35771361730713436,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,"Top stress (max, filtered)",101.70227713078562,-1.6053690457715584,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,"Top stress (sigma95, filtered)",91.82032484475225,-0.14019231474739363,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Top stress final-50s sigma95 (raw),101.75007620715598,-0.10931660589422812,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Top stress final-50s sigma95 (filtered),100.83536746166018,-1.0675303587801488,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Maximum stress,105.59454945634698,1.919836993429957,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Full-run sigma95 (raw),92.70913974886084,-0.2955081416604545,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Full-run sigma95 (filtered),92.87131572791705,0.14056861207311477,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Maximum mean stress,53.22526461071523,-1.2758134360458073,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Maximum mean stress (filtered),53.25903382890684,-0.8492839259333856,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Final-50-s sigma95 (raw),101.75007620715598,-0.10931660589422812,0.0
+case_c_fast_large_wave,"C: Fast, large wave",80,80,Final-50-s sigma95 (filtered),101.2094168743156,-0.45479447219758234,0.0
