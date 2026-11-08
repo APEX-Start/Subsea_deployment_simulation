@@ -1,0 +1,24 @@
+{
+  "model": "high_fidelity_sim_EOM.py",
+  "source_sha256": "7671cf8bcd2c1501ca3406136bf85c9dfb3a17064d82e44c69054fd07901cd7a",
+  "conditions": {
+    "total_depth_m": 1500,
+    "segments": 30,
+    "wave_height_m": 2.5,
+    "wave_period_s": 9.0,
+    "release_speed_mps": 0.6,
+    "wave_direction_deg": 0.0,
+    "output_interval_s": 0.5
+  },
+  "baseline_rao": {
+    "heave_RAO": 0.45,
+    "roll_RAO": 0.8,
+    "pitch_RAO": 0.35,
+    "surge_RAO": 0.12,
+    "sway_RAO": 0.08,
+    "yaw_RAO": 0.15
+  },
+  "scenarios": [
+    "all six RAOs scaled together by 0.8, 1.0, and 1.2"
+  ]
+}
