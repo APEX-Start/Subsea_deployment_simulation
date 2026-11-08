@@ -550,13 +550,50 @@ def extract_dynamic_metrics(system: DynamicWireRopeSystem3D, solution) -> Dict[s
     lookback = max(30.0, 3.0 * float(system.config.get("wave_period", 10.0)))
     avg_offset, avg_pch_tilt, avg_tool_tilt = system.get_convergent_offset(solution, lookback_time=lookback)
 
-    max_stress_history, _, _, _, _ = system._compute_stress_strain_history(times, states, n_of_t)
+    max_stress_history, mean_stress_history, top_stress_history, _, _ = system._compute_stress_strain_history(times, states, n_of_t)
     if len(max_stress_history) > 0:
         max_stress_mpa = float(np.max(max_stress_history) / 1e6)
         stress_95pct_mpa = float(np.percentile(max_stress_history, 95) / 1e6)
+        filtered_max_stress = system._engineering_filter_series(times, max_stress_history)
+        filtered_mean_stress = system._engineering_filter_series(times, mean_stress_history)
+        # 顶端应力：顶端段（段 0，靠近绞车边界）的应力时程
+        top_arr = np.asarray(top_stress_history, dtype=float)
+        if top_arr.size != np.asarray(times).size:
+            top_arr = np.full(np.asarray(times).size, np.nan)
+        filtered_top_stress = system._engineering_filter_series(times, top_arr)
+        last_50s = np.asarray(times) >= float(times[-1]) - 50.0
+        if not np.any(last_50s):
+            raise RuntimeError("No output samples fall within the final 50 s of the simulation.")
+        stress_metrics = {
+            "mean_stress_max_mpa": float(np.max(mean_stress_history) / 1e6),
+            "filtered_sigma95_mpa": float(np.percentile(filtered_max_stress, 95) / 1e6),
+            "filtered_mean_stress_max_mpa": float(np.max(filtered_mean_stress) / 1e6),
+            "sigma95_last50_raw_mpa": float(np.percentile(np.asarray(max_stress_history)[last_50s], 95) / 1e6),
+            "sigma95_last50_filtered_mpa": float(np.percentile(filtered_max_stress[last_50s], 95) / 1e6),
+            # ---- 顶端应力指标 ----
+            "top_stress_max_mpa": float(np.nanmax(top_arr) / 1e6),
+            "top_stress_95pct_mpa": float(np.nanpercentile(top_arr, 95) / 1e6),
+            "filtered_top_stress_max_mpa": float(np.nanmax(filtered_top_stress) / 1e6),
+            "filtered_top_stress_95pct_mpa": float(np.nanpercentile(filtered_top_stress, 95) / 1e6),
+            "top_sigma95_last50_raw_mpa": float(np.nanpercentile(top_arr[last_50s], 95) / 1e6),
+            "top_sigma95_last50_filtered_mpa": float(np.nanpercentile(filtered_top_stress[last_50s], 95) / 1e6),
+        }
     else:
         max_stress_mpa = np.nan
         stress_95pct_mpa = np.nan
+        stress_metrics = {
+            "mean_stress_max_mpa": np.nan,
+            "filtered_sigma95_mpa": np.nan,
+            "filtered_mean_stress_max_mpa": np.nan,
+            "sigma95_last50_raw_mpa": np.nan,
+            "sigma95_last50_filtered_mpa": np.nan,
+            "top_stress_max_mpa": np.nan,
+            "top_stress_95pct_mpa": np.nan,
+            "filtered_top_stress_max_mpa": np.nan,
+            "filtered_top_stress_95pct_mpa": np.nan,
+            "top_sigma95_last50_raw_mpa": np.nan,
+            "top_sigma95_last50_filtered_mpa": np.nan,
+        }
 
     deployment_time = float(system.target_reach_time) if system.target_reach_time is not None else float(times[-1])
     solve_time = float(getattr(solution, "total_solve_time", np.nan))
@@ -568,6 +605,7 @@ def extract_dynamic_metrics(system: DynamicWireRopeSystem3D, solution) -> Dict[s
         "tool_tilt_deg": float(avg_tool_tilt),
         "max_stress_mpa": max_stress_mpa,
         "stress_95pct_mpa": stress_95pct_mpa,
+        **stress_metrics,
         "final_depth_m": final_depth,
         "final_height_above_seabed_m": final_height_above_seabed,
         "solve_time_s": solve_time,
@@ -846,14 +884,19 @@ class PaperVerificationRunner:
 
             scenario_records: List[Dict] = []
             for idx, n_seg in enumerate(n_values, start=1):
-                print(f"  [{idx}/{len(n_values)}] N = {n_seg} ...", end=" ")
-                one = self._run_single_dynamic_case(scenario, n_seg, dt_output=dt_output)
+                print(f"  [{idx}/{len(n_values)}] N = {n_seg} ...", end=" ", flush=True)
+                if n_seg == n_ref:
+                    one = reference
+                    print("复用参考网格", end=" | ")
+                else:
+                    one = self._run_single_dynamic_case(scenario, n_seg, dt_output=dt_output)
 
                 row = {
                     "scenario_key": scenario.key,
                     "scenario_name": scenario.name_en,
                     "scenario_name_cn": scenario.name_cn,
                     "N": int(n_seg),
+                    "N_ref": int(n_ref),
                     "release_speed_mps": scenario.release_speed,
                     "rope_diameter_m": scenario.rope_diameter,
                     "winch_x_m": scenario.winch_x,
@@ -863,6 +906,18 @@ class PaperVerificationRunner:
                     "horizontal_offset_m": one["horizontal_offset_m"],
                     "max_stress_mpa": one["max_stress_mpa"],
                     "stress_95pct_mpa": one["stress_95pct_mpa"],
+                    "mean_stress_max_mpa": one["mean_stress_max_mpa"],
+                    "filtered_sigma95_mpa": one["filtered_sigma95_mpa"],
+                    "filtered_mean_stress_max_mpa": one["filtered_mean_stress_max_mpa"],
+                    "sigma95_last50_raw_mpa": one["sigma95_last50_raw_mpa"],
+                    "sigma95_last50_filtered_mpa": one["sigma95_last50_filtered_mpa"],
+                    # 顶端应力指标
+                    "top_stress_max_mpa": one["top_stress_max_mpa"],
+                    "top_stress_95pct_mpa": one["top_stress_95pct_mpa"],
+                    "filtered_top_stress_max_mpa": one["filtered_top_stress_max_mpa"],
+                    "filtered_top_stress_95pct_mpa": one["filtered_top_stress_95pct_mpa"],
+                    "top_sigma95_last50_raw_mpa": one["top_sigma95_last50_raw_mpa"],
+                    "top_sigma95_last50_filtered_mpa": one["top_sigma95_last50_filtered_mpa"],
                     "stress_metric": stress_label,
                     "stress_postprocess": stress_postprocess,
                     "stress_smoothing_enabled": self.stress_smoothing_enabled,
@@ -878,6 +933,17 @@ class PaperVerificationRunner:
                     "reference_horizontal_offset_m": reference["horizontal_offset_m"],
                     "reference_max_stress_mpa": reference["max_stress_mpa"],
                     "reference_stress_95pct_mpa": reference["stress_95pct_mpa"],
+                    "reference_mean_stress_max_mpa": reference["mean_stress_max_mpa"],
+                    "reference_filtered_sigma95_mpa": reference["filtered_sigma95_mpa"],
+                    "reference_filtered_mean_stress_max_mpa": reference["filtered_mean_stress_max_mpa"],
+                    "reference_sigma95_last50_raw_mpa": reference["sigma95_last50_raw_mpa"],
+                    "reference_sigma95_last50_filtered_mpa": reference["sigma95_last50_filtered_mpa"],
+                    "reference_top_stress_max_mpa": reference["top_stress_max_mpa"],
+                    "reference_top_stress_95pct_mpa": reference["top_stress_95pct_mpa"],
+                    "reference_filtered_top_stress_max_mpa": reference["filtered_top_stress_max_mpa"],
+                    "reference_filtered_top_stress_95pct_mpa": reference["filtered_top_stress_95pct_mpa"],
+                    "reference_top_sigma95_last50_raw_mpa": reference["top_sigma95_last50_raw_mpa"],
+                    "reference_top_sigma95_last50_filtered_mpa": reference["top_sigma95_last50_filtered_mpa"],
                     "reference_stress_metric_mpa": reference[stress_col],
                 }
 
@@ -892,6 +958,26 @@ class PaperVerificationRunner:
                 row["error_stress_metric"] = compute_relative_error(
                     row["stress_metric_mpa"],
                     row["reference_stress_metric_mpa"],
+                )
+                for metric in (
+                    "mean_stress_max_mpa",
+                    "filtered_sigma95_mpa",
+                    "filtered_mean_stress_max_mpa",
+                    "sigma95_last50_raw_mpa",
+                    "sigma95_last50_filtered_mpa",
+                    "top_stress_max_mpa",
+                    "top_stress_95pct_mpa",
+                    "filtered_top_stress_max_mpa",
+                    "filtered_top_stress_95pct_mpa",
+                    "top_sigma95_last50_raw_mpa",
+                    "top_sigma95_last50_filtered_mpa",
+                ):
+                    row[f"error_{metric}"] = compute_relative_error(
+                        row[metric], row[f"reference_{metric}"]
+                    )
+                # 真实的最大应力误差（相对参考网格），与 stress_metric 解耦
+                row["error_max_stress_value"] = compute_relative_error(
+                    row["max_stress_mpa"], row["reference_max_stress_mpa"]
                 )
                 row["error_max_stress"] = row["error_stress_metric"]
 
@@ -913,9 +999,17 @@ class PaperVerificationRunner:
             ]
             recommended_n = int(valid["N"].iloc[0]) if not valid.empty else int(sdf["N"].iloc[-1])
 
+            # 顶端应力与最大应力各自的推荐网格数
+            valid_top = sdf[sdf["error_top_stress_max_mpa"] <= error_threshold]
+            recommended_n_top = int(valid_top["N"].iloc[0]) if not valid_top.empty else int(sdf["N"].iloc[-1])
+            valid_max = sdf[sdf["error_max_stress_value"] <= error_threshold]
+            recommended_n_max = int(valid_max["N"].iloc[0]) if not valid_max.empty else int(sdf["N"].iloc[-1])
+
             p_time, r2_time = estimate_convergence_order(sdf["N"], sdf["error_deployment_time"])
             p_offset, r2_offset = estimate_convergence_order(sdf["N"], sdf["error_horizontal_offset"])
             p_stress, r2_stress = estimate_convergence_order(sdf["N"], sdf["error_stress_metric"])
+            p_top, r2_top = estimate_convergence_order(sdf["N"], sdf["error_top_stress_max_mpa"])
+            p_max, r2_max = estimate_convergence_order(sdf["N"], sdf["error_max_stress_value"])
 
             summary_rows.append(
                 {
@@ -927,13 +1021,21 @@ class PaperVerificationRunner:
                     "stress_postprocess": stress_postprocess,
                     "stress_smoothing_enabled": self.stress_smoothing_enabled,
                     "recommended_N": recommended_n,
+                    "recommended_N_top_stress": recommended_n_top,
+                    "recommended_N_max_stress": recommended_n_max,
                     "meet_threshold": bool(not valid.empty),
+                    "meet_threshold_top_stress": bool(not valid_top.empty),
+                    "meet_threshold_max_stress": bool(not valid_max.empty),
                     "convergence_order_time": p_time,
                     "convergence_order_time_r2": r2_time,
                     "convergence_order_offset": p_offset,
                     "convergence_order_offset_r2": r2_offset,
                     "convergence_order_stress": p_stress,
                     "convergence_order_stress_r2": r2_stress,
+                    "convergence_order_top_stress": p_top,
+                    "convergence_order_top_stress_r2": r2_top,
+                    "convergence_order_max_stress": p_max,
+                    "convergence_order_max_stress_r2": r2_max,
                 }
             )
 
@@ -956,13 +1058,21 @@ class PaperVerificationRunner:
                 "stress_metric",
                 "stress_postprocess",
                 "recommended_N",
+                "recommended_N_top_stress",
+                "recommended_N_max_stress",
                 "meet_threshold",
+                "meet_threshold_top_stress",
+                "meet_threshold_max_stress",
                 "convergence_order_time",
                 "convergence_order_time_r2",
                 "convergence_order_offset",
                 "convergence_order_offset_r2",
                 "convergence_order_stress",
                 "convergence_order_stress_r2",
+                "convergence_order_top_stress",
+                "convergence_order_top_stress_r2",
+                "convergence_order_max_stress",
+                "convergence_order_max_stress_r2",
             ]
         ].rename(
             columns={
@@ -972,6 +1082,10 @@ class PaperVerificationRunner:
                 "convergence_order_offset_r2": "order_offset_r2",
                 "convergence_order_stress": "order_stress",
                 "convergence_order_stress_r2": "order_stress_r2",
+                "convergence_order_top_stress": "order_top_stress",
+                "convergence_order_top_stress_r2": "order_top_stress_r2",
+                "convergence_order_max_stress": "order_max_stress",
+                "convergence_order_max_stress_r2": "order_max_stress_r2",
             }
         )
         order_summary_df.to_excel(str(order_summary_csv).replace(".csv", ".xlsx"), index=False)
@@ -984,7 +1098,10 @@ class PaperVerificationRunner:
                 f"p_time={row['order_time']:.3f} (R2={row['order_time_r2']:.3f}), "
                 f"p_offset={row['order_offset']:.3f} (R2={row['order_offset_r2']:.3f}), "
                 f"p_stress[{row['stress_metric']}, {row['stress_postprocess']}]={row['order_stress']:.3f} (R2={row['order_stress_r2']:.3f}), "
-                f"recommended_N={int(row['recommended_N'])}"
+                f"p_top_stress={row['order_top_stress']:.3f} (R2={row['order_top_stress_r2']:.3f}), "
+                f"p_max_stress={row['order_max_stress']:.3f} (R2={row['order_max_stress_r2']:.3f}), "
+                f"recommended_N={int(row['recommended_N'])} "
+                f"(top={int(row['recommended_N_top_stress'])}, max={int(row['recommended_N_max_stress'])})"
             )
 
         self.plot_mesh_convergence(
@@ -994,6 +1111,13 @@ class PaperVerificationRunner:
             stress_metric=stress_metric,
             save_path=self.output_paths["figures"] / "mesh_convergence_comparison_3x2.png",
         )
+        self.plot_stress_convergence_top_vs_max(
+            df,
+            n_values=n_values,
+            error_threshold=error_threshold,
+            save_path=self.output_paths["figures"] / "stress_convergence_top_vs_max.png",
+        )
+        self.export_stress_convergence_long(df)
         self.plot_mesh_solver_cost(
             df,
             save_path=self.output_paths["figures"] / "mesh_solver_time_bar.png",
@@ -1077,6 +1201,168 @@ class PaperVerificationRunner:
             fig.savefig(save_path, dpi=300, bbox_inches="tight")
             print(f"Figure saved: {save_path}")
         plt.close(fig)
+
+    def plot_stress_convergence_top_vs_max(
+        self,
+        df: pd.DataFrame,
+        n_values: Sequence[int],
+        error_threshold: float,
+        save_path: Optional[Path] = None,
+    ):
+        """绘制顶端应力 / 最大应力的网格收敛对比（2x2 + 双对数收敛阶）。"""
+        fig, axes = plt.subplots(2, 2, figsize=(12, 9), sharex="col")
+
+        panel_defs = [
+            # (左图轴, 右图轴, 指标列, 误差列, 左轴标签, 右轴标签, 左标签, 右标签)
+            (0, 0, "top_stress_max_mpa", "error_top_stress_max_mpa",
+             "Top-segment stress (MPa)", "Top stress rel. error (%)", "(a)", "(c)"),
+            (1, 1, "max_stress_mpa", "error_max_stress_value",
+             "Max rope stress (MPa)", "Max stress rel. error (%)", "(b)", "(d)"),
+        ]
+
+        for ax_l_i, ax_r_i, metric, metric_err, left_label, right_label, left_tag, right_tag in panel_defs:
+            ax_l = axes[0, ax_l_i]
+            ax_r = axes[1, ax_r_i]
+
+            for scenario in self.mesh_scenarios:
+                sdf = df[df["scenario_key"] == scenario.key].sort_values("N")
+                if sdf.empty:
+                    continue
+                ax_l.plot(
+                    sdf["N"], sdf[metric],
+                    marker=scenario.marker, color=scenario.color,
+                    linewidth=1.6, markersize=6, label=scenario.name_en,
+                )
+                ax_r.plot(
+                    sdf["N"], sdf[metric_err] * 100.0,
+                    marker=scenario.marker, color=scenario.color,
+                    linewidth=1.6, markersize=6, label=scenario.name_en,
+                )
+
+            ax_l.set_ylabel(left_label)
+            ax_r.set_ylabel(right_label)
+            ax_l.grid(True, alpha=0.3)
+            ax_r.grid(True, alpha=0.3)
+            ax_r.axhline(y=error_threshold * 100.0, color="gray", linestyle="--", linewidth=1.0)
+            ax_l.text(0.06, 0.90, left_tag, transform=ax_l.transAxes, fontweight="bold")
+            ax_r.text(0.06, 0.90, right_tag, transform=ax_r.transAxes, fontweight="bold")
+
+        for ax in axes.ravel():
+            ax.set_xticks(list(n_values))
+        axes[1, 0].set_xlabel("Number of rope segments N")
+        axes[1, 1].set_xlabel("Number of rope segments N")
+        axes[0, 0].legend(loc="best", frameon=False)
+        axes[0, 1].legend(loc="best", frameon=False)
+
+        fig.tight_layout()
+        if save_path:
+            save_path = Path(save_path)
+            save_path.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(save_path, dpi=300, bbox_inches="tight")
+            print(f"Figure saved: {save_path}")
+        plt.close(fig)
+
+        # ---- 双对数收敛阶图 ----
+        fig2, axes2 = plt.subplots(1, 2, figsize=(12, 5))
+        for ax, metric, metric_err, title in (
+            (axes2[0], "top_stress_max_mpa", "error_top_stress_max_mpa",
+             "Top-segment stress convergence"),
+            (axes2[1], "max_stress_mpa", "error_max_stress_value",
+             "Maximum rope stress convergence"),
+        ):
+            for scenario in self.mesh_scenarios:
+                sdf = df[df["scenario_key"] == scenario.key].sort_values("N")
+                if sdf.empty:
+                    continue
+                n_arr = np.asarray(sdf["N"], dtype=float)
+                e_arr = np.asarray(sdf[metric_err], dtype=float) * 100.0
+                valid = (n_arr > 0) & np.isfinite(n_arr) & (e_arr > 1e-12) & np.isfinite(e_arr)
+                if np.sum(valid) < 2:
+                    continue
+                ax.loglog(
+                    n_arr[valid], e_arr[valid],
+                    marker=scenario.marker, color=scenario.color,
+                    linewidth=1.4, markersize=6, label=scenario.name_en,
+                )
+                p, r2 = estimate_convergence_order(n_arr[valid], e_arr[valid])
+                if np.isfinite(p):
+                    ax.loglog(
+                        n_arr[valid], e_arr[valid][0] * (n_arr[valid] / n_arr[valid][0]) ** (-p),
+                        linestyle=":", color=scenario.color, linewidth=1.0,
+                    )
+            ax.set_xlabel("Number of rope segments N")
+            ax.set_ylabel("Relative error (%)")
+            ax.set_title(title)
+            ax.grid(True, which="both", alpha=0.3)
+            ax.legend(loc="best", frameon=False)
+
+        fig2.tight_layout()
+        if save_path:
+            order_path = Path(save_path).with_name(
+                Path(save_path).stem + "_loglog_order.png"
+            )
+            order_path.parent.mkdir(parents=True, exist_ok=True)
+            fig2.savefig(order_path, dpi=300, bbox_inches="tight")
+            print(f"Figure saved: {order_path}")
+        plt.close(fig2)
+
+    def export_stress_convergence_long(self, df: pd.DataFrame):
+        """导出顶端应力 / 最大应力的长表，便于逐 N 对比。"""
+        metric_map = [
+            ("top_stress_max_mpa", "Top stress (max)"),
+            ("top_stress_95pct_mpa", "Top stress (sigma95)"),
+            ("filtered_top_stress_max_mpa", "Top stress (max, filtered)"),
+            ("filtered_top_stress_95pct_mpa", "Top stress (sigma95, filtered)"),
+            ("top_sigma95_last50_raw_mpa", "Top stress final-50s sigma95 (raw)"),
+            ("top_sigma95_last50_filtered_mpa", "Top stress final-50s sigma95 (filtered)"),
+            ("max_stress_mpa", "Maximum stress"),
+            ("stress_95pct_mpa", "Full-run sigma95 (raw)"),
+            ("filtered_sigma95_mpa", "Full-run sigma95 (filtered)"),
+            ("mean_stress_max_mpa", "Maximum mean stress"),
+            ("filtered_mean_stress_max_mpa", "Maximum mean stress (filtered)"),
+            ("sigma95_last50_raw_mpa", "Final-50-s sigma95 (raw)"),
+            ("sigma95_last50_filtered_mpa", "Final-50-s sigma95 (filtered)"),
+        ]
+
+        rows: List[Dict] = []
+        for _, r in df.iterrows():
+            for col, label in metric_map:
+                if col not in df.columns:
+                    continue
+                value = float(r[col])
+                ref_col = f"reference_{col}"
+                ref_value = float(r[ref_col]) if ref_col in df.columns else np.nan
+                change_pct = np.nan
+                same = df[
+                    (df["scenario_key"] == r["scenario_key"]) & (df["N"] < r["N"])
+                ].sort_values("N")
+                if not same.empty:
+                    prev = float(same.iloc[-1][col])
+                    if np.isfinite(prev) and abs(prev) > EPS:
+                        change_pct = (value - prev) / abs(prev) * 100.0
+                diff_pct = np.nan
+                if np.isfinite(ref_value) and abs(ref_value) > EPS:
+                    diff_pct = (value - ref_value) / abs(ref_value) * 100.0
+                rows.append(
+                    {
+                        "scenario_key": r["scenario_key"],
+                        "scenario_name": r["scenario_name"],
+                        "N": int(r["N"]),
+                        "N_ref": int(r.get("N_ref", np.nan)),
+                        "metric": label,
+                        "stress_MPa": value,
+                        "change_from_previous_N_pct": change_pct,
+                        "difference_vs_reference_N_pct": diff_pct,
+                    }
+                )
+
+        long_df = pd.DataFrame(rows)
+        out_xlsx = self.output_paths["data"] / "stress_convergence_long.xlsx"
+        long_df.to_excel(out_xlsx, index=False)
+        out_csv = self.output_paths["data"] / "stress_convergence_long.csv"
+        long_df.to_csv(out_csv, index=False, encoding="utf-8-sig")
+        print(f"Long-format stress table: {out_xlsx}")
+        return long_df
 
     def plot_mesh_solver_cost(self, df: pd.DataFrame, save_path: Optional[Path] = None):
         """绘制分组柱状图：不同工况下的求解时间对比。"""
