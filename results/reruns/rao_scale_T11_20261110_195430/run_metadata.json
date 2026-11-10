@@ -1,0 +1,23 @@
+{
+  "model": "src/subsea_deployment_simulation/high_fidelity_sim_EOM.py",
+  "source_sha256": "7671cf8bcd2c1501ca3406136bf85c9dfb3a17064d82e44c69054fd07901cd7a",
+  "standard_conditions": {
+    "total_depth_m": 1500,
+    "segments": 30,
+    "wave_height_m": 1.0,
+    "wave_period_s": 11.0,
+    "release_speed_mps": 0.6,
+    "wave_direction_deg": 0.0,
+    "dt_output_s": 0.2
+  },
+  "rao_baseline": {
+    "heave_RAO": 0.45,
+    "roll_RAO": 0.8,
+    "pitch_RAO": 0.35,
+    "surge_RAO": 0.12,
+    "sway_RAO": 0.08,
+    "yaw_RAO": 0.15
+  },
+  "baseline_reused_from": "results\\reruns\\standard_T11_20261110_194611",
+  "plot_downsampling_max_points": 400
+}

@@ -1,0 +1,31 @@
+{
+  "sum_energy_jump": 60083.54262473573,
+  "max_relative_energy_jump_percent": 4.73486926747751,
+  "final_position": [
+    65.74989115589992,
+    13.142795817258213,
+    -1452.5760346061595
+  ],
+  "final_height_above_seabed": 24.946315888417075,
+  "final_pch_tilt_deg": 2.5540294300737973,
+  "final_horizontal_offset": 68.01537195780992,
+  "final_tool_tilt_deg": 2.5540294300737973,
+  "avg_pch_tilt_deg": 2.559643111106651,
+  "avg_horizontal_offset": 68.17260480051226,
+  "avg_tool_tilt_deg": 2.559643111106651,
+  "max_stress_MPa": 126.07722664887689,
+  "max_stress_MPa_filtered": 115.44633969220307,
+  "max_stress_time": 2480.8906054368317,
+  "max_stress_time_filtered": 2480.6906054368314,
+  "max_stress_segment": 1,
+  "deployment_complete_time": 2389.4906054368316,
+  "target_reached": true,
+  "target_reach_time": 2389.4906054368316,
+  "total_simulation_time": 2489.4906054368316,
+  "total_segments": 30,
+  "safety_factor": 5.522828305592689,
+  "safety_factor_raw": 5.522828305592689,
+  "safety_factor_filtered": 6.031398465152624,
+  "safety_factor_basis": "raw",
+  "runtime_s": 89.16323389997706
+}
