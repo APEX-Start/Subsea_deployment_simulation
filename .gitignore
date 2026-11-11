@@ -37,6 +37,12 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+node_modules/
+
+# Large, reproducible simulation checkpoints (keep locally for resuming runs)
+results/r2_recomputed/checkpoints/
+results/visualization/eom_operational_window/checkpoints/
+results/visualization/eom_operational_window_T9s/checkpoints/
 
 # IDE
 .vscode/
