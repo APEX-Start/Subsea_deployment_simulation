@@ -1,0 +1,4 @@
+{
+  "dynamics_section_equal_to_executed_snapshot": true,
+  "note": "Core source differs from the executed initial batch only inside tension history export. LHS config factory is separately fixed; historical job configs stay archived."
+}

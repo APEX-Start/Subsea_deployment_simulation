@@ -1,0 +1,62 @@
+{
+  "status": "INCOMPLETE_OR_FAILED",
+  "groups": {
+    "paired": {
+      "expected": 6,
+      "completed": 6,
+      "successful": 6
+    },
+    "mesh": {
+      "expected": 24,
+      "completed": 24,
+      "successful": 24
+    },
+    "rao": {
+      "expected": 8,
+      "completed": 8,
+      "successful": 8
+    },
+    "lhs30_aligned": {
+      "expected": 80,
+      "completed": 80,
+      "successful": 80
+    },
+    "sweep_aligned": {
+      "expected": 130,
+      "completed": 130,
+      "successful": 130
+    },
+    "diagnostic_high_resolution": {
+      "diagnostic_only": true,
+      "completed": 2,
+      "successful": 2
+    },
+    "lhs15_legacy_spot": {
+      "diagnostic_only": true,
+      "completed": 3,
+      "successful": 3
+    },
+    "lhs30_paper": {
+      "diagnostic_only": true,
+      "completed": 80,
+      "successful": 80
+    },
+    "mesh_legacy": {
+      "diagnostic_only": true,
+      "completed": 6,
+      "successful": 6
+    },
+    "sweep": {
+      "diagnostic_only": true,
+      "completed": 96,
+      "successful": 96
+    }
+  },
+  "issues": [
+    "Live numerical source differs from final-batch source"
+  ],
+  "final_source_sha256": "2c4bd12834831a3c9dc5305f9158d9fefdf9d8a67c214852fff4c0c536cf4742",
+  "max_structural_mass_remap_error_kg": 7.275957614183426e-12,
+  "max_structural_momentum_remap_error_kg_mps": 7.2761935327514e-12,
+  "scope": "Numerical and serialization consistency; not external-model validation or proof of mesh-independent stress"
+}

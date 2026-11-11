@@ -176,8 +176,8 @@ def create_config_from_sample(sample: np.ndarray, param_names: List[str],
         'seabed_depth': -1500,
         'target_height_above_seabed': 25.0,
         'segment_length': 100.0,
-        'total_segments': 15,    # 15段 × 100m = 1500m
-        'winch_offset': [0.0, 0.0, 15.0],
+        'total_segments': 30,    # 与正文工程离散设置一致
+        'winch_offset': [0.0, 0.0, 3.10],
         'active_tension_control_enabled': False,
         'extra_sim_time_after_target': 50.0,
         # 采样参数会在后续覆盖，这里仅保留一个显式默认值
@@ -204,6 +204,17 @@ def create_config_from_sample(sample: np.ndarray, param_names: List[str],
     # 组合 winch_offset（如果有水平分量参数）
     if 'winch_offset_x' in param_names or 'winch_offset_y' in param_names:
         config['winch_offset'] = [winch_x, winch_y, winch_offset_z]
+
+    # The core model uses pch_mass + tool_mass; m_b alone is a legacy field.
+    # Preserve the baseline component ratio while varying actual payload mass.
+    if 'm_b' in param_names:
+        total_mass = float(config['m_b'])
+        reference_mass = float(config['pch_mass'] + config['tool_mass'])
+        if total_mass <= 0.0 or reference_mass <= 0.0:
+            raise ValueError('Payload mass and reference component masses must be positive')
+        pch_fraction = float(config['pch_mass']) / reference_mass
+        config['pch_mass'] = total_mass * pch_fraction
+        config['tool_mass'] = total_mass - config['pch_mass']
     
     return config
 
@@ -1263,7 +1274,7 @@ if __name__ == '__main__':
         'target_height_above_seabed': 25.0,
         
         # 下放参数
-        'total_segments': 15,    # 15段 × 100m
+        'total_segments': 30,    # 与正文采用的 30 段一致
         'segment_length': 100.0,
         'total_depth': 1500,
         'active_tension_control_enabled': False,

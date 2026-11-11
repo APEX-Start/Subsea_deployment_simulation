@@ -1,0 +1,42 @@
+{
+  "completed": 433,
+  "successful": 433,
+  "by_group": {
+    "lhs15_legacy_spot": {
+      "count": 3,
+      "sum": 3
+    },
+    "lhs30_aligned": {
+      "count": 80,
+      "sum": 80
+    },
+    "lhs30_paper": {
+      "count": 80,
+      "sum": 80
+    },
+    "mesh": {
+      "count": 24,
+      "sum": 24
+    },
+    "mesh_legacy": {
+      "count": 6,
+      "sum": 6
+    },
+    "paired": {
+      "count": 6,
+      "sum": 6
+    },
+    "rao": {
+      "count": 8,
+      "sum": 8
+    },
+    "sweep": {
+      "count": 96,
+      "sum": 96
+    },
+    "sweep_aligned": {
+      "count": 130,
+      "sum": 130
+    }
+  }
+}

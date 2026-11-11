@@ -1,0 +1,7 @@
+group,output,R2,ranking
+lhs30_paper,T,0.6512044607138341,"release_speed, wave_period, wave_amplitude, d, m_b, wave_direction, winch_offset_y, winch_offset_x"
+lhs30_paper,R_offset,0.6737746393239286,"d, m_b, wave_amplitude, wave_direction, winch_offset_x, wave_period, release_speed, winch_offset_y"
+lhs30_paper,sigma_max,0.8980299305203365,"wave_amplitude, wave_period, wave_direction, winch_offset_x, m_b, winch_offset_y, release_speed, d"
+lhs30_aligned,T,0.6512715883016804,"release_speed, wave_period, wave_amplitude, d, m_b, wave_direction, winch_offset_y, winch_offset_x"
+lhs30_aligned,R_offset,0.6446910599449185,"d, m_b, wave_amplitude, wave_direction, wave_period, release_speed, winch_offset_x, winch_offset_y"
+lhs30_aligned,sigma_max,0.9082351547803272,"wave_amplitude, wave_period, winch_offset_x, wave_direction, m_b, release_speed, winch_offset_y, d"
