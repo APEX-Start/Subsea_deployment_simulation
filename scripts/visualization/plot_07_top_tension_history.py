@@ -127,7 +127,7 @@ def main():
         label="Static submerged weight",
     )
 
-    if _has_valid(top_tension_open_loop):
+    if _has_valid(top_tension_open_loop) and _has_valid(top_tension_controlled):
         ax.plot(
             times,
             top_tension_open_loop / 1000.0,

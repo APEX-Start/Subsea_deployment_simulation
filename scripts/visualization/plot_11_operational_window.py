@@ -9,7 +9,7 @@ showing safe / caution / prohibited regions based on three physical constraints:
   2. theta_PCH  < theta_limit   (PCH tilt angle)
   3. R_offset   < R_limit       (horizontal offset)
 
-Data source: high-fidelity sweep results when available; analytical fallback otherwise.
+Data source: complete high-fidelity sweep results within their sampled domain.
 
 Output: fig_11_operational_window.svg  (vector, SCI-paper standard)
 """
@@ -34,10 +34,10 @@ from subsea_deployment_simulation.plotting_style import apply_times_new_roman_st
 apply_times_new_roman_style()
 
 # ==============================================================================
-# Constraint thresholds (DNV/API recommended practice)
+# Adopted case-study constraint thresholds
 # ==============================================================================
 # Wire rope: d=0.032m, A=8.042e-4 m2, MBL=560 kN, SF=3
-SIGMA_ALLOW_MPA = 220.0   # MPa  - allowable stress (MBL-based SWL, SF=3 per DNV)
+SIGMA_ALLOW_MPA = 230.0   # MPa; retained case-study assumption, not a new code check
 THETA_LIMIT = 20.0        # deg  - PCH tilt limit
 R_LIMIT = 100.0            # m    - horizontal offset limit (landing accuracy)
 
@@ -51,11 +51,13 @@ def _resolve_project_root() -> Path:
 
 
 def _resolve_data_dir() -> Path:
-    """Return the directory containing visualization data (npz files)."""
+    """Return the directory containing operational-window sweep data."""
     root = _resolve_project_root()
     candidates = [
+        root / "results" / "visualization" / "eom_operational_window",
         root / "results" / "visualization",
         root / "SCI_paper",
+        Path.cwd() / "results" / "visualization" / "eom_operational_window",
         Path.cwd() / "results" / "visualization",
         Path.cwd() / "SCI_paper",
     ]
@@ -82,10 +84,9 @@ def _interpolate_sweep_grid(
     vr_fine: np.ndarray,
 ):
     """
-    Load 10x10 sweep data and interpolate onto a fine (Hs, v_rel) grid.
+    Load the saved sweep and interpolate within its sampled (H, v_rel) domain.
 
-    Uses scipy.interpolate.RegularGridInterpolator with linear interpolation
-    and constant-value extrapolation for points outside the sweep domain.
+    Requests outside the simulated domain raise an error.
 
     Returns (sigma_grid, theta_grid, offset_grid) each of shape (n_vr, n_hs).
     """
@@ -113,14 +114,9 @@ def _interpolate_sweep_grid(
             (vr_sweep, hs_sweep),
             sweep,
             method="linear",
-            bounds_error=False,
-            fill_value=None,  # extrapolate using nearest edge value
+            bounds_error=True,
         )
-        # For points outside the grid, clip to bounds then interpolate
-        pts_clipped = pts.copy()
-        pts_clipped[:, 0] = np.clip(pts_clipped[:, 0], vr_sweep[0], vr_sweep[-1])
-        pts_clipped[:, 1] = np.clip(pts_clipped[:, 1], hs_sweep[0], hs_sweep[-1])
-        grid_flat = interp(pts_clipped)
+        grid_flat = interp(pts)
         grids[name] = grid_flat.reshape(HS_fine.shape)
 
     return grids["sigma"], grids["theta"], grids["offset"]
@@ -156,31 +152,37 @@ def classify_region(
 # ==============================================================================
 # Main plot
 # ==============================================================================
-def main() -> None:
+def main(sweep_path=None, output_dir=None, show=True) -> None:
     data_dir = _resolve_data_dir()
-    output_dir = _resolve_output_dir()
+    output_dir = _resolve_output_dir() if output_dir is None else Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    sweep_path = data_dir / "sweep_results.npz" if sweep_path is None else Path(sweep_path)
+    if not sweep_path.exists():
+        raise FileNotFoundError("Run the high-fidelity operational sweep before plotting.")
+    with np.load(sweep_path, allow_pickle=False) as sweep:
+        hs_sampled = np.asarray(sweep["hs_grid"], dtype=float)
+        vr_sampled = np.asarray(sweep["vrel_grid"], dtype=float)
+        model_source = str(sweep.get("model_source", ""))
+        wave_period = float(sweep.get("wave_period_s", np.nan))
+        if bool(sweep.get("incomplete", False)):
+            raise ValueError("Incomplete sweep cannot define an operational window.")
+        shape = (len(vr_sampled), len(hs_sampled))
+        for key in ("sigma_grid", "theta_grid", "offset_grid"):
+            values = np.asarray(sweep[key], dtype=float)
+            if values.shape != shape or not np.all(np.isfinite(values)):
+                raise ValueError(f"Incomplete or invalid sweep metric: {key}")
 
     # ---- Fine grid for plotting ----
     n_hs, n_vrel = 201, 201
-    hs_vals = np.linspace(0.0, 5.0, n_hs)       # Hs  in [0, 5] m
-    vr_vals = np.linspace(0.2, 1.5, n_vrel)     # v_rel in [0.2, 1.5] m/s
+    hs_vals = np.linspace(hs_sampled[0], min(hs_sampled[-1], 4.5), n_hs)
+    vr_vals = np.linspace(vr_sampled[0], vr_sampled[-1], n_vrel)
     HS, VR = np.meshgrid(hs_vals, vr_vals)
 
-    # ---- Prefer actual sweep data; fall back only when no sweep file is available ----
-    sweep_path = data_dir / "sweep_results.npz"
-    model_path = _resolve_project_root() / "src" / "subsea_deployment_simulation" / "high_fidelity_sim.py"
-    sweep_is_current = (
-        sweep_path.exists()
-        and (not model_path.exists() or sweep_path.stat().st_mtime >= model_path.stat().st_mtime)
-    )
-    if sweep_is_current:
-        sigma_grid, theta_grid, offset_grid = _interpolate_sweep_grid(sweep_path, hs_vals, vr_vals)
-        data_source = "Interpolated high-fidelity sweep results"
-    else:
-        if sweep_path.exists():
-            print("Warning: sweep_results.npz is older than high_fidelity_sim.py; using analytical fallback.")
-        sigma_grid, theta_grid, offset_grid = _compute_analytical(HS, VR)
-        data_source = "Analytical fallback model"
+    sigma_grid, theta_grid, offset_grid = _interpolate_sweep_grid(sweep_path, hs_vals, vr_vals)
+    data_source = "Interpolated high-fidelity sweep results"
+    if model_source.endswith("high_fidelity_sim_EOM.py"):
+        data_source = f"EOM sweep, T = {wave_period:g} s (interpolated)"
 
     region_grid = classify_region(sigma_grid, theta_grid, offset_grid)
 
@@ -195,14 +197,17 @@ def main() -> None:
                   shading="auto", rasterized=True, alpha=0.85)
 
     # ---- Constraint boundary contour lines ----
-    cs_sigma = ax.contour(HS, VR, sigma_grid, levels=[SIGMA_ALLOW_MPA],
-                          colors="black", linewidths=3.5, linestyles="--")
-    cs_theta = ax.contour(HS, VR, theta_grid, levels=[THETA_LIMIT],
-                          colors="black", linewidths=3.5, linestyles="-.")
-    cs_offset = ax.contour(HS, VR, offset_grid, levels=[R_LIMIT],
-                           colors="black", linewidths=3.5, linestyles=":")
+    def constraint_contour(values, level, linestyle):
+        if np.min(values) < level < np.max(values):
+            return ax.contour(HS, VR, values, levels=[level],
+                              colors="black", linewidths=3.5, linestyles=linestyle)
+        return None
 
-    # ---- Contour labels (auto-placed) ----
+    cs_sigma = constraint_contour(sigma_grid, SIGMA_ALLOW_MPA, "--")
+    cs_theta = constraint_contour(theta_grid, THETA_LIMIT, "-.")
+    cs_offset = constraint_contour(offset_grid, R_LIMIT, ":")
+
+    # ---- Contour labels ----
     fmt_sigma = (r"$\sigma_{\mathrm{max}}="
                  + f"{SIGMA_ALLOW_MPA:.0f}" + r"\,\mathrm{MPa}$")
     fmt_theta = (r"$\theta_{\mathrm{PCH}}="
@@ -210,12 +215,15 @@ def main() -> None:
     fmt_offset = (r"$R_{\mathrm{offset}}="
                   + f"{R_LIMIT:.0f}" + r"\,\mathrm{m}$")
 
-    ax.clabel(cs_sigma, inline=True, fontsize=22,
-              fmt={SIGMA_ALLOW_MPA: fmt_sigma})
-    ax.clabel(cs_theta, inline=True, fontsize=22,
-              fmt={THETA_LIMIT: fmt_theta})
-    ax.clabel(cs_offset, inline=True, fontsize=22,
-              fmt={R_LIMIT: fmt_offset})
+    if cs_sigma is not None:
+        ax.clabel(cs_sigma, inline=True, fontsize=22,
+                  fmt={SIGMA_ALLOW_MPA: fmt_sigma}, manual=[(3.73, 0.85)])
+    for contour, level, label in [
+        (cs_theta, THETA_LIMIT, fmt_theta),
+        (cs_offset, R_LIMIT, fmt_offset),
+    ]:
+        if contour is not None:
+            ax.clabel(contour, inline=True, fontsize=22, fmt={level: label})
 
     # ---- Stress contour lines (supplementary) ----
     stress_min = max(60, np.nanmin(sigma_grid))
@@ -229,7 +237,7 @@ def main() -> None:
     # ---- Legend ----
     legend_elements = [
         Patch(facecolor="#2ca02c", alpha=0.85,
-              label="Safe (all constraints, margin > 20 %)"),
+              label="Preferred (all constraints, margin > 20 %)"),
         Patch(facecolor="#ffd700", alpha=0.85,
               label="Caution (within 0-20 % of limit)"),
         Patch(facecolor="#d62728", alpha=0.85,
@@ -238,6 +246,7 @@ def main() -> None:
     leg = ax.legend(handles=legend_elements, loc="upper right",
                     frameon=True, edgecolor="black", facecolor="white",
                     framealpha=1.0, prop={"size": 22, "weight": "bold"})
+    leg.set_zorder(30)
 
     # ---- Constraint annotation box ----
     annotation_text = (
@@ -250,30 +259,15 @@ def main() -> None:
         + f"  ($R_{{\\mathrm{{limit}}}} = {R_LIMIT:.0f}$ m)"
     )
     ax.text(0.02, 0.02, annotation_text, transform=ax.transAxes,
-            fontsize=20, verticalalignment="bottom", horizontalalignment="left",
+            fontsize=20, verticalalignment="bottom", horizontalalignment="left", zorder=20,
             bbox=dict(boxstyle="round,pad=0.5", facecolor="white",
-                      edgecolor="black", linewidth=2.0, alpha=0.92))
+                      edgecolor="black", linewidth=2.0, alpha=1.0))
 
     # ---- Data source watermark ----
     ax.text(0.98, 0.98,
             f"Data: {data_source}",
             transform=ax.transAxes, fontsize=14, fontstyle="italic",
             color="#888888", verticalalignment="top", horizontalalignment="right")
-
-    # ---- Mark a typical design operating point ----
-    hs_design = 1.8
-    vr_design = 0.6
-    ax.plot(hs_design, vr_design, marker="*", markersize=18,
-            color="#1f77b4", markeredgecolor="black", markeredgewidth=1.5,
-            zorder=10)
-    ax.annotate(
-        "Design point\n($H$=1.8 m, $v_{\\mathrm{rel}}$=0.6 m/s)",
-        xy=(hs_design, vr_design), xytext=(hs_design + 0.8, vr_design + 0.15),
-        fontsize=18, color="#1f77b4",
-        arrowprops=dict(arrowstyle="->", color="#1f77b4", lw=2.2),
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                  edgecolor="#1f77b4", linewidth=1.5, alpha=0.9),
-    )
 
     # ---- Axis styling (matched to plots 01-10) ----
     ax.set_xlabel(r"Equivalent regular wave height $H$ (m)", fontsize=40, labelpad=15)
@@ -294,37 +288,8 @@ def main() -> None:
     fig.savefig(out_path, format="svg", bbox_inches="tight", facecolor="white")
     print(f"Saved SVG: {out_path}")
 
-    plt.show()
-
-
-# ==============================================================================
-# Analytical fallback  (used only when sweep_results.npz is unavailable)
-# ==============================================================================
-def _compute_analytical(HS: np.ndarray, VR: np.ndarray):
-    """
-    Analytical constraint models calibrated to high-fidelity simulation physics.
-
-    Stress σ (MPa): quasi-static + wave dynamic amplification + deployment-speed effect.
-      - Static head: wire rope self-weight + payload at 1475 m depth.  ~101 MPa.
-      - Wave effect:   σ ∝ H  (wave-induced dynamic stress envelope).
-      - Speed effect:  σ ∝ v_rel² (hydrodynamic drag proportional to speed squared).
-
-    Tilt θ (deg): PCH inclination from vertical, dominated by current-induced drag.
-
-    Offset R (m): horizontal excursion, inversely proportional to deployment speed
-      (fast descent → less time for lateral drift), linearly proportional to wave height.
-
-    Coefficients are only a fallback when sweep_results.npz is unavailable.
-    """
-    A_WIRE = np.pi * (0.016) ** 2
-    W_WET_PER_M = (7850 - 1025) * A_WIRE * 9.81
-    PAYLOAD_WET = (700 - 1025 * 0.5) * 9.81
-    SIGMA_STATIC = (W_WET_PER_M * 1475 + PAYLOAD_WET) / A_WIRE / 1e6
-
-    sigma = SIGMA_STATIC + 18.0 * HS + 35.0 * VR ** 2
-    theta = 2.0 + 0.5 * HS - 0.5 * VR + 10.0 * VR ** 2
-    offset = 18.0 / np.maximum(VR, 1e-3) + 1.2 * HS
-    return sigma, theta, offset
+    if show:
+        plt.show()
 
 
 if __name__ == "__main__":

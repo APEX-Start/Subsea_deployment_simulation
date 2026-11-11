@@ -16,7 +16,7 @@ from subsea_deployment_simulation.plotting_style import apply_times_new_roman_st
 apply_times_new_roman_style()
 
 
-# Limit plotted samples for cleaner stress curves.
+# Keep all saved samples so stress peaks remain visible in the revised figure.
 MAX_PLOT_POINTS = 400
 
 
@@ -93,7 +93,7 @@ def sparsify_for_plot(times, *series, max_points=MAX_PLOT_POINTS):
     n = times.size
     if n == 0:
         return (times, *[np.asarray(s) for s in series])
-    if n <= max_points:
+    if max_points is None or n <= max_points:
         return (times, *[np.asarray(s) for s in series])
 
     idx = np.unique(np.linspace(0, n - 1, max_points, dtype=int))
