@@ -3,7 +3,28 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-High-fidelity simulation and analysis tools for 3D subsea wire-rope deployment dynamics.
+Source code and documentation for the subsea deployment simulations published in *Ocean Engineering*.
+
+**[Dynamic modeling and response analysis of subsea deployment with variable-length wire rope and complex terminal payload](https://doi.org/10.1016/j.oceaneng.2026.130054)**<br>
+Yuecheng Shen, Baoping Cai, Chuntan Gao, Xintong Wang, Yinhang Zhang, Xinquan Jia, Lei Gao, and Jing Liu<br>
+*Ocean Engineering*, **377** (2027), 130054 · [DOI: 10.1016/j.oceaneng.2026.130054](https://doi.org/10.1016/j.oceaneng.2026.130054)
+
+<details>
+<summary>Cite this paper / 引用本文（BibTeX）</summary>
+
+```bibtex
+@article{Shen2027SubseaDeployment,
+  author = {Shen, Yuecheng and Cai, Baoping and Gao, Chuntan and Wang, Xintong and Zhang, Yinhang and Jia, Xinquan and Gao, Lei and Liu, Jing},
+  title = {Dynamic modeling and response analysis of subsea deployment with variable-length wire rope and complex terminal payload},
+  journal = {Ocean Engineering},
+  year = {2027},
+  volume = {377},
+  pages = {130054},
+  doi = {10.1016/j.oceaneng.2026.130054}
+}
+```
+
+</details>
 
 **[English](#english) | [中文](#chinese)**
 
@@ -15,13 +36,11 @@ High-fidelity simulation and analysis tools for 3D subsea wire-rope deployment d
 
 ### Overview
 
-This repository provides a physics-based simulation framework for subsea payload deployment (lowering) systems. It models the complete deployment dynamics including:
+The model simulates a vessel lowering a pressure control head (PCH) and tool string on a variable-length wire rope. It predicts deployment time, horizontal landing offset, top-end tension, and nominal axial stress.
 
-- **6-DOF vessel motion** with wave response (RAO)
-- **Active Tension Control (ATC)** for extreme load suppression
-- **Wire rope dynamics** — catenary shape, axial elasticity, hydrodynamic drag
-- **Ocean current profiles** — exponential decay model (South China Sea parameters)
-- **Payload hydrodynamics** — added mass, drag, and buoyancy effects
+- **Vessel motion:** Wave response amplitude operators (RAOs) determine the six-degree-of-freedom vessel motion that drives the suspension point.
+- **Wire rope:** The top element grows as the winch pays out rope. New nodes are inserted to represent the increasing length.
+- **Payload:** Each segment of the PCH and tool string has geometry-dependent buoyancy, drag, and added mass.
 
 The simulation engine uses `scipy.integrate.solve_ivp` to solve the coupled nonlinear ODE system.
 
@@ -121,7 +140,13 @@ All default simulation parameters are in `src/subsea_deployment_simulation/high_
 
 ### 项目简介
 
-本项目是一个三维钢丝绳水下放物（吊放）系统的高保真仿真框架，涵盖母船六自由度运动、主动张力控制（ATC）、钢丝绳动力学、海流扰动和载荷水动力等完整物理过程。核心求解器基于 `scipy.integrate.solve_ivp`。
+本仓库提供发表于《Ocean Engineering》的[论文](https://doi.org/10.1016/j.oceaneng.2026.130054)所用的仿真代码及文档。引用信息和 BibTeX 见页首。
+
+模型模拟母船通过变长钢丝绳下放压力控制头（PCH）和工具串的过程，主要计算下放时间、着底水平偏移量、绳顶张力和钢丝绳名义轴向应力。
+
+- **母船运动**：根据波浪响应幅值算子（RAO）计算母船六自由度运动，确定悬挂点的运动边界条件。
+- **变长钢丝绳**：通过伸长顶部单元并插入新节点，模拟绞车连续放绳的过程。
+- **末端载荷**：根据压力控制头和工具串各段的几何形状，分别计算浮力、阻力和附加质量。
 
 ### 核心功能
 
