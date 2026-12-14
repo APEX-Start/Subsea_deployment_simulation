@@ -1,5 +1,7 @@
 # Subsea Deployment Simulation
 
+[![English](https://img.shields.io/badge/English-0969da?style=for-the-badge)](./README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-64748b?style=for-the-badge)](./README.zh-CN.md)
+
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -26,15 +28,9 @@ Yuecheng Shen, Baoping Cai, Chuntan Gao, Xintong Wang, Yinhang Zhang, Xinquan Ji
 
 </details>
 
-**[English](#english) | [中文](#chinese)**
-
 ---
 
-<a id="english"></a>
-
-## English
-
-### Overview
+## Overview
 
 The model simulates a vessel lowering a pressure control head (PCH) and tool string on a variable-length wire rope. It predicts deployment time, horizontal landing offset, top-end tension, and nominal axial stress.
 
@@ -44,11 +40,12 @@ The model simulates a vessel lowering a pressure control head (PCH) and tool str
 
 The simulation engine uses `scipy.integrate.solve_ivp` to solve the coupled nonlinear ODE system.
 
-### Project Structure
+## Project Structure
 
 ```
 Subsea_deployment_simulation/
 ├── README.md
+├── README.zh-CN.md
 ├── LICENSE
 ├── pyproject.toml
 ├── requirements.txt
@@ -76,7 +73,7 @@ Subsea_deployment_simulation/
     └── test_imports.py
 ```
 
-### Installation
+## Installation
 
 ```bash
 git clone https://github.com/APEX-Start/Subsea_deployment_simulation.git
@@ -90,7 +87,7 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-### Quick Start
+## Quick Start
 
 **Run the main simulation:**
 
@@ -119,7 +116,7 @@ python scripts/visualization/plot_01_upper_boundary_heave_disturbance.py
 python scripts/visualization/plot_11_operational_window.py
 ```
 
-### Configuration
+## Configuration
 
 All default simulation parameters are in `src/subsea_deployment_simulation/high_fidelity_sim.py` as the `DEFAULT_CONFIG` dictionary. Key parameters include:
 
@@ -131,49 +128,3 @@ All default simulation parameters are in `src/subsea_deployment_simulation/high_
 | `m_b` | 500 kg | Payload mass |
 | `total_water_depth` | 1500 m | Water depth |
 | `release_speed` | 0.6 m/s | Lowering speed |
-
----
-
-<a id="chinese"></a>
-
-## 中文
-
-### 项目简介
-
-本仓库提供发表于《Ocean Engineering》的[论文](https://doi.org/10.1016/j.oceaneng.2026.130054)所用的仿真代码及文档。引用信息和 BibTeX 见页首。
-
-模型模拟母船通过变长钢丝绳下放压力控制头（PCH）和工具串的过程，主要计算下放时间、着底水平偏移量、绳顶张力和钢丝绳名义轴向应力。
-
-- **母船运动**：根据波浪响应幅值算子（RAO）计算母船六自由度运动，确定悬挂点的运动边界条件。
-- **变长钢丝绳**：通过伸长顶部单元并插入新节点，模拟绞车连续放绳的过程。
-- **末端载荷**：根据压力控制头和工具串各段的几何形状，分别计算浮力、阻力和附加质量。
-
-### 核心功能
-
-- **`high_fidelity_sim.py`** — 主仿真模块，集成母船运动、波浪激励、钢丝绳非线性动力学
-- **`convergence_analysis.py`** — 网格/步长收敛性验证与静态悬链线对比
-- **`sensitivity_analysis.py`** — 拉丁超立方采样（LHS）参数敏感性分析
-- **`scripts/visualization/`** — 论文图表生成脚本（12 张图）
-- **`sea_current.ipynb`** — 海流流速剖面交互分析
-
-### 安装与使用
-
-```bash
-git clone https://github.com/APEX-Start/Subsea_deployment_simulation.git
-cd Subsea_deployment_simulation
-python -m venv .venv
-.\.venv\Scripts\activate
-python -m pip install -e .
-```
-
-运行主仿真：
-
-```bash
-python -m subsea_deployment_simulation.high_fidelity_sim
-```
-
-参数修改请编辑 `src/subsea_deployment_simulation/high_fidelity_sim.py` 顶部的 `DEFAULT_CONFIG` 字典。
-
-### 注释说明
-
-主仿真代码内含详细中文工程参数释义。更多使用说明请参阅 `docs/` 目录。
